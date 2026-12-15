@@ -19,7 +19,7 @@ const money=(n,c='VND')=>Number(n||0).toLocaleString('vi-VN')+' '+(c||'VND');
 const statusKey=s=>STATUS[s]?s:'pending';
 const dept=id=>findSpace(id)?.name||id||'—';
 async function api(path,options={}){const r=await fetch('/api/'+path,{credentials:'same-origin',headers:{'content-type':'application/json'},...options});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Yêu cầu thất bại');return d}
-async function detect(){try{const h=await api('health');online=h.ok;setupRequired=!!h.setup_required;user=await api('me').catch(()=>null)}catch{online=false;user=null}render();if(user)await refresh().catch(e=>toast(e.message))}
+async function detect(){try{const h=await api('health',{signal:AbortSignal.timeout?.(8000)});online=h.ok;setupRequired=!!h.setup_required;user=await api('me').catch(()=>null)}catch{online=false;user=null}render();if(user)await refresh().catch(e=>toast(e.message))}
 
 function frame(){return `<header class="top"><div class="brand"><div class="logo">◈</div><div><h1>PHI LONG <span>3D</span></h1><small>TRUNG TÂM ĐIỀU HÀNH</small></div></div>
 <div class="kpis"><div class="kpi"><b id="stat-tasks">0</b><small>Công việc</small></div><div class="kpi active"><b id="stat-active">0</b><small>Đang làm</small></div><div class="kpi review"><b id="stat-review">0</b><small>Chờ kiểm tra</small></div><div class="kpi"><b id="stat-projects">0</b><small>Dự án</small></div></div>
