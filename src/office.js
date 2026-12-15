@@ -142,7 +142,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     case 'd1':{ // executive boardroom: walnut table, leather chairs, video wall
       B(4.2,.08,1.4,'#3a2416',0,.76,-.4,.35);for(const s of[-1,1])B(.12,.72,1,'#c9a15a',s*1.7,.37,-.4,.3,.8);
       for(const x of[-1.4,0,1.4]){face(x,-1.55,x,-.4,'read');face(x,.75,x,-.4,'read')}
-      scr(4,1.6,0,1.75,-3.3);B(1.4,.9,.5,'#1d1d22',3.4,.45,2.6,.5);plant(g,-3.6,2.4,1.2);break}
+      scr(3.6,1.2,0,1.4,-3.3);B(1.4,.9,.5,'#1d1d22',3.4,.45,2.6,.5);plant(g,-3.6,2.4,1.2);break}
     case 'd2':{ // retail showroom: glass display island + wall shelving with products
       B(3,.9,1,'#f4f1ea',0,.45,-.2,.3);mesh(box(3,.04,1),glassM,0,.92,-.2,g,false);
       for(const x of[-1,0,1]){B(.34,.02,.24,'#2a2d33',x,.95,-.2,.3,.6);B(.34,.22,.01,'#0d1824',x,1.07,-.3,.3,0,glow('#6fa8dc',.7))}
@@ -150,8 +150,8 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
       stand(.2,-1.2,0);stand(-1.6,1.4,Math.PI*.8,'stand');station(3.3,2.2,true,Math.PI);break}
     case 'd3':{ // B2B consulting lounge: two sofas, coffee table, proposal screen
       for(const s of[-1,1]){B(2.2,.42,.85,'#5a4a3c',-1.2,.21,s*1.15-.2,.9);B(2.2,.5,.2,'#5a4a3c',-1.2,.6,s*1.55-.2,.9)}
-      B(1.2,.05,.7,'#c9a15a',-1.2,.42,-.2,.3,.7);for(const s of[-1,1])face(-1.2+s*.5,s*1.05-.2,-1.2,-.2,'read');
-      scr(2.2,1.2,-1.2,1.7,-3.3);station(2.6,-1.3,true);station(2.6,1.6,true);break}
+      B(1.2,.05,.7,'#c9a15a',-1.2,.42,-.2,.3,.7);for(const s of[-1,1])face(-1.2+s*.5,s*1.05-.2,-1.2,-.2,'read',true); // on the sofa, no office chair
+      scr(2.2,1.1,-1.2,1.45,-3.3);station(2.6,-1.3,true);station(2.6,1.6,true);break}
     case 'd4':{ // IT solutions: server racks with LEDs + multi-monitor engineering desks
       for(const x of[-3.6,-2.8,-2]){B(.7,2.1,.8,'#15191f',x,1.05,-2.9,.4,.5);for(let k=0;k<10;k++)B(.5,.02,.01,k%3?'#4fd1c5':'#7cc47f',x,.2+k*.18,-2.49,.3,0,glow(k%3?'#4fd1c5':'#7cc47f',1.2))}
       station(.8,-1.4,true);station(3,-1.4,true);B(2.4,.06,.9,'#9aa3b5',1.9,.85,1.7,.4,.6);boxes(1,.88,1.6,4,['#34363f','#6fa8dc']);stand(1.9,2.5,Math.PI,'stand');break}
@@ -163,12 +163,12 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
       B(1.9,.05,.45,'#9aa3b5',3.1,.3,-3.1,.4,.7);station(3,1.4,true);break}
     case 'd6':{ // marketing studio: standing desks, ring light + camera, beanbags, big screen
       for(const x of[-3,-1.3]){B(1.3,.05,.7,'#f4f1ea',x,1.08,-1.6,.4);B(.08,1.05,.08,'#34363f',x,.53,-1.6,.4,.6);B(.7,.42,.03,'#0d1824',x,1.38,-1.85,.3,0,glow('#7cc47f',.6));stand(x,-1.05,Math.PI,'stand')}
-      scr(3,1.5,1.6,1.7,-3.3,0,'#e07a9a');const rl=new THREE.Mesh(G('ring',()=>new THREE.TorusGeometry(.35,.03,10,32)),M('#ffffff',.2,0,glow('#fff6e0',1.6)));rl.position.set(2.8,1.5,1.2);g.add(rl);B(.03,1.4,.03,'#34363f',2.8,.7,1.2,.4,.6);
+      scr(3,1.2,1.6,1.4,-3.3,0,'#e07a9a');const rl=new THREE.Mesh(G('ring',()=>new THREE.TorusGeometry(.35,.03,10,32)),M('#ffffff',.2,0,glow('#fff6e0',1.6)));rl.position.set(2.8,1.5,1.2);g.add(rl);B(.03,1.4,.03,'#34363f',2.8,.7,1.2,.4,.6);
       B(.2,.14,.25,'#1b1d22',2,1.3,1.2,.3);B(.03,1.25,.03,'#34363f',2,.63,1.2,.4,.6);
-      for(const[x,c]of[[-3,'#e07a9a'],[-1.9,'#f2c14e']]){const b=mesh(sph(.45),M(c,.9),x,.32,1.8,g);b.scale.set(1.1,.7,1.1)}face(-2.45,1.2,-2.45,2.5,'read');break}
+      for(const[x,c]of[[-3,'#e07a9a'],[-1.9,'#f2c14e']]){const b=mesh(sph(.45),M(c,.9),x,.32,1.8,g);b.scale.set(1.1,.7,1.1)}face(-3,1.75,1.6,-3.3,'read',true);break} // on the beanbag, facing the screen
     case 'd7':{ // customer care call centre: two rows of headset desks with dividers
       for(const z of[-1.6,1.1])for(const x of[-3,-1,1,3]){station(x,z,true,Math.PI,{headset:true});B(.05,.5,.8,'#7a8796',x+1,1.0,z-.3,.8)}
-      scr(2.4,.9,0,2.1,-3.3,0,'#e07a9a');break}
+      scr(2.4,.8,0,1.6,-3.3,0,'#e07a9a');break}
     case 'd8':{ // purchasing & logistics: pallet racking with cartons, packing table
       for(const x of[-3,-1]){for(const s of[-1,1])B(.08,2.4,.9,'#e88a5a',x+s*.9,1.2,-2.8,.5,.4);for(const y of[.15,.95,1.75]){B(1.9,.06,.9,'#d0c6b4',x,y,-2.8,.7);boxes(x-.8,y+.03,-2.8,5,['#b58a5a','#c9a06a','#a37b4c'])}}
       B(2,.06,.9,'#c8b89c',1.8,.85,-.2,.6);boxes(1,.88,-.2,3,['#b58a5a','#c9a06a']);stand(1.8,.55,Math.PI,'stand');
@@ -178,14 +178,14 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
       for(const x of[2.4,3,3.6])for(let y=0;y<4;y++)B(.55,.32,.6,'#8b929c',x,.18+y*.34,-3,.35,.6);
       B(.8,.9,.7,'#2b2f36',3.4,.45,1.8,.3,.7);mesh(cyl(.1,.1,.05,16),M('#c9a15a',.3,.8),3.4,.5,2.17,g).rotation.x=Math.PI/2;break}
     case 'd10':{ // HR & training room: trainer at a screen, rows of learners
-      scr(3.4,1.6,0,1.8,-3.3,0,'#7f9cf5');stand(-2.1,-2.4,0,'stand');
+      scr(3.4,1.3,0,1.38,-3.3,0,'#7f9cf5');stand(-2.1,-2.4,0,'stand');
       for(const z of[-.6,1.2])for(const x of[-2.4,-.8,.8,2.4]){B(1.1,.05,.45,'#f4f1ea',x,.74,z-.5,.4);face(x,z,x,-3.4,'read')}break}
     case 'd11':{ // Huế branch: royal purple accents, hanging lanterns, tea table
-      for(const[x,c]of[[-3,'#c0392b'],[-1.2,'#f2c14e'],[1.2,'#c0392b'],[3,'#f2c14e']]){mesh(cyl(.005,.005,.6,4),frameM,x,2.65,-2.4,g,false);const l=mesh(sph(.22),M(c,.6,0,glow(c,.9)),x,2.2,-2.4,g,false);l.scale.set(1,1.3,1)}
+      for(const[x,c]of[[-3.6,'#c0392b'],[-2.3,'#f2c14e'],[2.3,'#c0392b'],[3.6,'#f2c14e']]){mesh(cyl(.005,.005,.6,4),frameM,x,2.65,-2.4,g,false);const l=mesh(sph(.22),M(c,.6,0,glow(c,.9)),x,2.2,-2.4,g,false);l.scale.set(1,1.3,1)}
       B(1.2,.06,.8,'#5d3a24',-2.2,.45,1.4,.4);mesh(cyl(.06,.05,.12,12),M('#f2efe8',.3),-2.2,.54,1.4,g);for(const s of[-1,1])face(-2.2+s*.9,1.4,-2.2,1.4,'read');
       station(.6,-1.4,true);station(2.8,-1.4,true);B(1.4,.9,.5,'#6a3d76',2.6,.45,2,.5);break}
     case 'd12':{ // building management: CCTV video wall + control console
-      for(let r=0;r<3;r++)for(let c=0;c<5;c++)scr(1.15,.68,-2.4+c*1.2,1.1+r*.72,-3.3,0,['#4fc3c8','#7cc47f','#9aa3b5'][(r+c)%3]);
+      for(let r=0;r<3;r++)for(let c=0;c<5;c++)scr(1.15,.5,-2.4+c*1.2,.72+r*.54,-3.3,0,['#4fc3c8','#7cc47f','#9aa3b5'][(r+c)%3]);
       B(4.6,.08,1,'#1b222d',0,.78,-.9,.4,.4);B(4.6,.7,.08,'#1b222d',0,.4,-.45,.4,.4);
       for(const x of[-1.2,1.2]){face(x,-.05,x,-3.3,'type');B(.6,.36,.03,'#0d1824',x,1.05,-1.2,.3,0,glow('#4fc3c8',.6))}station(3,2,true);break}
     default:{const spots=[[-2.1,-1.5],[2.1,-1.5],[-2.1,1.4],[2.1,1.4]];spots.forEach(([dx,dz],k)=>station(dx,dz,k<3))}
@@ -197,7 +197,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     const carpet=mesh(box(RW-.7,.03,RD-.7),new THREE.MeshStandardMaterial({color:FLOORS[d.id]?new THREE.Color(FLOORS[d.id]).lerp(tint,.25):tint,roughness:.9}),0,.03,0,g,false);carpet.userData.room=i;
     mesh(box(RW,2.7,.16),woodM,0,1.35,-RD/2,g);
     for(let k=-Math.floor(RW/2/.95);k<=Math.floor(RW/2/.95);k++)mesh(box(.04,2.6,.02),M('#7a5032',.45),k*.95,1.35,-RD/2+.09,g,false);
-    const pl=new THREE.Mesh(new THREE.PlaneGeometry(3,.585),new THREE.MeshBasicMaterial({map:signTex(d),toneMapped:false}));pl.position.set(0,2.1,-RD/2+.1);g.add(pl);
+    const pl=new THREE.Mesh(new THREE.PlaneGeometry(3,.585),new THREE.MeshBasicMaterial({map:signTex(d),toneMapped:false}));pl.position.set(0,2.38,-RD/2+.1);g.add(pl); // above every wall screen (screens stay below y≈2.05)
     for(const s of[-1,1]){mesh(box(.05,2.7,RD),glassM,s*RW/2,1.35,0,g,false);
       mesh(box(.08,2.7,.08),frameM,s*RW/2,1.35,RD/2,g);mesh(box(.08,.08,RD),frameM,s*RW/2,2.7,0,g)}
     const pw=(RW-1.8)/2;
@@ -209,20 +209,20 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     mesh(box(.03,.35,.03),metalM,-1.2,2.88,RD/2,g,false);mesh(box(.03,.35,.03),metalM,1.2,2.88,RD/2,g,false);
     d.lc=document.createElement('canvas');d.lc.width=640;d.lc.height=240;d.lt=canvasTex(d.lc);
     const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:d.lt,depthTest:false,transparent:true}));lab.scale.set(6.4,2.4,1);lab.position.set(0,5.2,0);lab.renderOrder=20;lab.userData.room=i;g.add(lab);
-    const seat=(par,x,z,ry,mode)=>{chair(par,x,z,ry+Math.PI);const p=newPerson(i,'idle',{mode});p.root.position.set(x+Math.sin(ry)*.14,0,z+Math.cos(ry)*.14);p.root.rotation.y=ry+Math.PI;par.add(p.root);d.people.push(p);return p};
+    const seat=(par,x,z,ry,mode,noChair)=>{if(!noChair)chair(par,x,z,ry+Math.PI);const p=newPerson(i,'idle',{mode});p.root.position.set(x+Math.sin(ry)*.14,0,z+Math.cos(ry)*.14);p.root.rotation.y=ry+Math.PI;par.add(p.root);d.people.push(p);return p};
     // station: desk + chair; rot PI = person faces the glass front (+z), 0 = faces the back wall
     const station=(dx,dz,withPerson,rot=Math.PI,extra)=>{const w=new THREE.Group();w.position.set(dx,0,dz-.3);w.rotation.y=rot;g.add(w);desk(w,0,0);
       if(withPerson){const p=seat(w,0,.72,0,rnd()<.75?'type':'read');if(extra?.headset)addHeadset(p);return p}chair(w,0,.72,Math.PI);return null};
     const stand=(x,z,ry,mode='stand')=>{const p=newPerson(i,'idle',{mode});p.root.position.set(x,0,z);p.root.rotation.y=ry;g.add(p.root);d.people.push(p);return p};
     // seat a person at (x,z) facing the point (tx,tz)
-    const face=(x,z,tx,tz,mode='read')=>seat(g,x,z,Math.atan2(tx-x,tz-z)-Math.PI,mode);
+    const face=(x,z,tx,tz,mode='read',noChair=false)=>seat(g,x,z,Math.atan2(tx-x,tz-z)-Math.PI,mode,noChair);
     if(d.kind==='meeting'){
       mesh(box(6.2,.07,1.7),M('#2b2420',.3,.1),0,.76,-.3,g);for(const dx of[-2.4,0,2.4])mesh(box(.5,.72,.5),metalM,dx,.37,-.3,g);
       for(const dx of[-2.4,-1.2,0,1.2,2.4]){seat(g,dx,-1.45,Math.PI,'read');if(dx!==0)seat(g,dx,.85,0,'read')}
-      mesh(box(4.2,1.9,.06),frameM,0,1.75,-RD/2+.12,g);mesh(box(4,1.75,.02),screenM,0,1.75,-RD/2+.16,g,false);
+      mesh(box(4.2,1.3,.06),frameM,0,1.38,-RD/2+.12,g);mesh(box(4,1.15,.02),screenM,0,1.38,-RD/2+.16,g,false);
     }else if(d.kind==='ops'){
-      for(const dx of[-3.6,0,3.6])station(dx,1.2,true);
-      for(const dx of[-3.9,0,3.9]){mesh(box(3.5,1.6,.06),frameM,dx,1.7,-RD/2+.12,g);mesh(box(3.35,1.45,.02),screenM,dx,1.7,-RD/2+.16,g,false)}
+      for(const dx of[-3.6,0,3.6])station(dx,.6,true,0); // rot 0: face the wall screens
+      for(const dx of[-3.9,0,3.9]){mesh(box(3.5,1.2,.06),frameM,dx,1.42,-RD/2+.12,g);mesh(box(3.35,1.05,.02),screenM,dx,1.42,-RD/2+.16,g,false)}
     }else if(d.kind==='director'){
       const w=new THREE.Group();w.position.set(0,0,-.6);w.rotation.y=Math.PI;g.add(w);mesh(box(3.2,.08,1.3),M('#3a2416',.35),0,.76,0,w);for(const s of[-1,1])mesh(box(.08,.72,1.1),M('#c9a15a',.3,.8),s*1.5,.37,0,w);
       mesh(box(1,.56,.04),frameM,0,1.15,-.4,w);mesh(box(.94,.5,.01),screenM,0,1.15,-.378,w,false);seat(w,0,.85,0,'type');
@@ -233,8 +233,10 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     }
     plant(g,-RW/2+.6,-RD/2+.6,1.1);plant(g,RW/2-.6,RD/2-.7,.9);
     // pendants hang over the aisle, not over anyone's head
-    for(const[lx,lz]of d.kind==='director'?[[-2.6,-.6],[2.6,-.6]]:[[0,-1.9],[0,1.1]]){mesh(cyl(.005,.005,.8,4),frameM,lx,3.0,lz,g,false);mesh(cyl(.12,.42,.22,24),M('#c9a15a',.25,.9,{emissive:'#ffcf7a',emissiveIntensity:.35}),lx,2.55,lz,g,false)}
-    if(d.kind==='ops'){const p=newPerson(i,'idle',{mode:'stand'});p.root.position.set(RW/2-1.6,0,-.1);p.root.rotation.y=-Math.PI/2-.4;g.add(p.root);d.people.push(p)}
+    g.updateMatrixWorld(true);const pv=new THREE.Vector3(),occ=d.people.map(p=>{p.root.getWorldPosition(pv);return[pv.x-d.x,pv.z-d.z]});
+    const lampSpots=[[0,-1.9],[0,1.1],[-1.8,-.3],[1.8,-.3],[-2.6,1.1],[2.6,1.1],[-2.6,-1.9],[2.6,-1.9],[0,-.3]].filter(([x,z])=>occ.every(([px,pz])=>Math.hypot(px-x,pz-z)>1.1)).slice(0,2);
+    for(const[lx,lz]of lampSpots){mesh(cyl(.005,.005,.8,4),frameM,lx,3.0,lz,g,false);mesh(cyl(.12,.42,.22,24),M('#c9a15a',.25,.9,{emissive:'#ffcf7a',emissiveIntensity:.35}),lx,2.55,lz,g,false)}
+    if(d.kind==='ops'){const p=newPerson(i,'idle',{mode:'stand'});p.root.position.set(RW/2-.9,0,2.3);p.root.rotation.y=-Math.PI/2-.4;g.add(p.root);d.people.push(p)}
     rooms.push({g,carpet,lab,d});
   });
   const walkers=[];
