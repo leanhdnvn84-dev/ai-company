@@ -148,7 +148,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   if(shop||repair){const g=group(7.62,0,0,-Math.PI/2);box(3.2,2.6,.42,M.walnutDark,0,1.3,0,g);
     for(let k=0;k<5;k++){const y=.18+k*.52;box(3.1,.03,.38,M.brass,0,y,.02,g);
       if(shop)putT(boxShelfRow(3,k+3),-1.5,y+.015,.06,0,g);else for(let b=0;b<9;b++)putT(partsBin(['#e88a5a','#f2c14e','#6fa8dc','#7cc47f'][(b+k)%4]),-1.35+b*.34,y+.015,.04,0,g)}
-    if(ware){putT(palletStack({cols:3,rows:2,levels:3,w:.38,h:.28,d:.36}),-.8,0,0);putT(palletStack({cols:2,rows:2,levels:2,w:.55,h:.42,d:.36,color:'#f2f0ea',stripe:'#7f9cf5'}),.8,0,0);putT(palletJack(),.8,0,1.05,Math.PI)}
+    if(ware){putT(palletStack({cols:3,rows:2,levels:3,w:.38,h:.28,d:.36}),-.8,0,0);putT(palletStack({cols:2,rows:2,levels:2,w:.55,h:.42,d:.36,color:'#f2f0ea',stripe:'#7f9cf5'}),.8,0,0);putT(palletJack(),-2.15,0,0,-Math.PI/2)}
     else{const c=group(0,0,0);rbox(2.4,.9,1,.06,M.marbleDark,0,.45,0,c);box(2.5,.04,1.1,shop?M.glass:mat2('#3b6e58'),0,.92,0,c);
     if(shop){for(let k=0;k<3;k++)putT(laptop({screen:SCREEN_COLORS[k]}),-.75+k*.75,.94,.12,0,c);putT(pcMonitor({screen:'#7f9cf5'}),-.4,.94,-.3,0,c);putT(printer(),.6,.94,-.28,0,c)}
     else{putT(tower({open:true,rgb:'#4fd1c5'}),-.6,.94,0,-Math.PI/2,c);putT(tower({open:true,rgb:'#c98bd6'}),.1,.94,0,-Math.PI/2,c);putT(laptop({back:true,open:false}),.75,.94,.15,0,c);putT(magnifier(),.75,.94,-.3,0,c)}}
