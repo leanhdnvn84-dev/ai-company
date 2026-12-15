@@ -61,7 +61,7 @@ function selectSpace(id,openRoom=true){
   document.querySelector('#space-kind').textContent=space.kind?'Không gian chung':'Phòng ban';
   document.querySelector('#dep-name').textContent=space.name;document.querySelector('#dep-desc').textContent=space.description;document.querySelector('#dep-role').textContent=space.role;
   const c=summarizeDepartments(state.tasks,departments)[space.id]||countTasks(tasksForSpace(space.id,state.tasks));
-  document.querySelector('#dep-metrics').innerHTML=`<span><b>${c.pending}</b>Chờ xử lý</span><span><b>${c.active}</b>Đang làm</span><span><b>${c.review}</b>Chờ duyệt</span><span><b>${c.completed}</b>Xong</span>`;
+  document.querySelector('#dep-metrics').innerHTML=`<span><b>${c.pending}</b>Chờ xử lý</span><span><b>${c.active}</b>Đang làm</span><span><b>${c.review}</b>Chờ kiểm tra</span><span><b>${c.completed}</b>Xong</span>`;
   const target=taskTarget(space.id),input=document.querySelector('#task-input'),button=document.querySelector('#create-task');input.disabled=button.disabled=!target;input.placeholder=target?`Giao việc cho ${dept(target)}...`:'Chọn một phòng ban để giao việc';
   document.querySelectorAll('[data-space]').forEach(b=>b.classList.toggle('active',b.dataset.space===space.id));
   if(openRoom&&office?.open)office.open(space.id);
