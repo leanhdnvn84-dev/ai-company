@@ -1,21 +1,18 @@
-# Cập nhật bản chính ai-company-3d.leanhdnvn85.workers.dev
+# Triển khai bản chính — ai-company-3d.leanhdnvn84.workers.dev
 
-Chạy trên máy đã đăng nhập Cloudflare bằng **leanhdnvn85@gmail.com**. Không tạo Worker/D1 mới; giữ nguyên secrets.
+Tài khoản Cloudflare: **leanhdnvn84**. Worker `ai-company-3d`, D1 `company_db` (`dafa7ad1-c090-4232-9ce4-0f6159fff3bb`, đã khai báo trong `wrangler.jsonc`). Không tạo Worker/D1 mới; giữ nguyên secrets.
 
 ```bash
-git clone https://github.com/leanhdnvn84-dev/ai-company && cd ai-company
-git checkout claude/youthful-pascal-shh8mc
 npm ci
-npx wrangler login          # chọn tài khoản leanhdnvn85
-npx wrangler whoami         # phải thấy Leanhdnvn85@gmail.com's Account
-npx wrangler d1 execute company_db --remote --command "SELECT name FROM sqlite_master WHERE name='v3_ai_usage'"
-npx wrangler d1 execute company_db --remote --file=migrations/0002_ai_usage.sql   # chỉ tạo bảng mới, không xóa dữ liệu
-npx wrangler secret list    # kiểm tra có ADMIN_BOOTSTRAP_TOKEN chưa
+npx wrangler login          # tài khoản leanhdnvn84
+npx wrangler d1 migrations list company_db --remote   # hoặc chạy file migration mới bằng d1 execute --file
 npm run deploy              # = npm test + build + wrangler deploy (keep_vars giữ biến trên dashboard)
 ```
 
-Nếu `secret list` không có `ADMIN_BOOTSTRAP_TOKEN` và cần khôi phục mật khẩu owner: `npx wrangler secret put ADMIN_BOOTSTRAP_TOKEN` (chuỗi ngẫu nhiên dài), rồi dùng nút "Khôi phục chủ sở hữu" ở màn đăng nhập.
+Migration mới phải chạy **trước** khi deploy mã cần đến nó: `npx wrangler d1 execute company_db --remote --file=migrations/000X_....sql`.
 
-Sau khi deploy, kiểm tra: `/`, `/api/health`, `/sw.js`, `/manifest.webmanifest`, đăng nhập.
+Trong phiên Claude Code trên cloud, `wrangler deploy` bị lỗi 401 ở bước tải tài sản tĩnh (proxy thay header xác thực). Khi đó dùng `npm run bundle:worker` rồi `PUT /accounts/{id}/workers/scripts/ai-company-3d` (multipart: `metadata` với binding D1 `DB` + `deploy/worker.js` dạng ES module).
 
-Quay lại bản trước nếu lỗi: `npx wrangler rollback` (Wrangler liệt kê các phiên bản đã triển khai). Bảng `v3_ai_usage` có thể giữ lại, mã cũ không dùng tới.
+Quay lại bản trước: `npx wrangler rollback`.
+
+Bản cũ trên tài khoản leanhdnvn85 (`ai-company-3d.leanhdnvn85.workers.dev`, D1 `ae671b74-…`) không còn được cập nhật từ repo này.
