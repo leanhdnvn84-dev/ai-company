@@ -30,7 +30,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   const S=new THREE.Scene();
   const pm=new THREE.PMREMGenerator(R);const envTex=pm.fromScene(new RoomEnvironment(),0.04).texture;S.environment=envTex;
   const cam=new THREE.PerspectiveCamera(38,1,0.1,400);
-  const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=1.32;ctl.minDistance=4;ctl.maxDistance=110;ctl.screenSpacePanning=false;
+  const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=1.32;ctl.minDistance=4;ctl.maxDistance=170;ctl.screenSpacePanning=false;
   // r155+ uses physical light units: demo intensities (legacy units) × π
   const hemi=new THREE.HemisphereLight(0xdfe8ff,0x3a2f25,0.55*Math.PI);S.add(hemi);
   const sun=new THREE.DirectionalLight(0xfff1dd,1.6*Math.PI);sun.position.set(-26,46,22);sun.castShadow=true;
@@ -313,7 +313,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   }
   let fitted=false;
   function size(){const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cv.style.width=w+'px';cv.style.height=h+'px';cam.aspect=w/h;cam.fov=w/h<1?48:38;cam.updateProjectionMatrix();detail?.resize(w,h);
-    if(!fitted){fitted=true;fit=THREE.MathUtils.clamp(2/(w/h),1,2.1);overview()}}
+    if(!fitted){fitted=true;fit=THREE.MathUtils.clamp(2.4/(w/h),1.2,3.6);overview()}}
   const observer=new ResizeObserver(size);observer.observe(container);
   let currentTasks=tasks,currentStaff=employees;
   applyData(tasks,employees);size();document.fonts?.ready.then(()=>{if(!disposed)applyData(currentTasks,currentStaff)});renderList();renderTools();frame();

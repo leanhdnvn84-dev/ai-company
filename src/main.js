@@ -4,7 +4,7 @@ import {departments,sharedSpaces,findSpace,tasksForSpace,loadState,saveState,cre
 import {officeTotals,summarizeDepartments,countTasks} from './office-state.js';
 
 const app=document.querySelector('#app');
-let state=loadState(),user=null,setupRequired=false,selected='d1',mode='3d',tab='tasks',online=false,office=null,taskSearch='',taskStatus='all',cardCollapsed=matchMedia('(max-width:980px)').matches;
+let state=loadState(),user=null,setupRequired=false,selected='d1',mode='3d',tab='tasks',online=false,office=null,taskSearch='',taskStatus='all',panelOpen=false,cardCollapsed=matchMedia('(max-width:980px)').matches;
 const tabs=[['tasks','Công việc','✓'],['projects','Dự án','◆'],['employees','Nhân viên','☺'],['documents','Tài liệu','▤'],['events','Lịch','◷'],['budget','Ngân sách','₫'],['users','Người dùng','⚿'],['aiusage','Hạn mức AI','◎'],['audit','Nhật ký','≡']];
 const STATUS={pending:'Chờ xử lý',active:'Đang làm',review:'Chờ kiểm tra',completed:'Hoàn thành'};
 const REVIEW={required:'Cần duyệt',approved:'Đã duyệt'};
@@ -24,18 +24,26 @@ async function detect(){try{const h=await api('health');online=h.ok;setupRequire
 function frame(){return `<header class="top"><div class="brand"><div class="logo">◈</div><div><h1>PHI LONG <span>3D</span></h1><small>TRUNG TÂM ĐIỀU HÀNH</small></div></div>
 <div class="kpis"><div class="kpi"><b id="stat-tasks">0</b><small>Công việc</small></div><div class="kpi active"><b id="stat-active">0</b><small>Đang làm</small></div><div class="kpi review"><b id="stat-review">0</b><small>Chờ kiểm tra</small></div><div class="kpi"><b id="stat-projects">0</b><small>Dự án</small></div></div>
 <div class="top-right"><span class="status ${online?'connected':''}">${online?(user?'D1 đã kết nối':'Cần đăng nhập'):'Ngoại tuyến · chưa đồng bộ'}</span><button id="mode" class="ghost">${mode==='3d'?'2D':'3D'}</button>${user?`<button id="change-password" class="ghost">Đổi mật khẩu</button><button id="logout" class="ghost" title="Đăng xuất">${esc(user.name)}${user.name===ROLE[user.role]?'':' · '+esc(ROLE[user.role]||user.role)} ⎋</button>`:''}</div></header>
-<div class="shell"><nav class="rail" aria-label="Chức năng">${tabs.map(([id,label,icon])=>`<button data-tab="${id}" class="${tab===id?'active':''}"><i>${icon}</i>${label}</button>`).join('')}</nav>
+<div class="shell"><nav class="rail" aria-label="Chức năng">${tabs.map(([id,label,icon])=>`<button data-tab="${id}" class="${panelOpen&&tab===id?'active':''}" aria-pressed="${panelOpen&&tab===id}"><i>${icon}</i>${label}</button>`).join('')}</nav>
 <section class="stage" aria-label="Văn phòng"><div id="office"></div><div id="floorplan"></div>
 <aside class="space-card ${cardCollapsed?'collapsed':''}"><div class="eyebrow"><span id="space-kind">Phòng ban</span><button class="collapse" id="collapse-card" aria-label="Thu gọn">${cardCollapsed?'▴':'▾'}</button></div><h3 id="dep-name"></h3><div class="body"><p id="dep-desc"></p><div id="dep-metrics" class="dep-metrics"></div><div class="agent-row"><span class="avatar">AI</span><div><b id="dep-role"></b><small>Agent phụ trách</small></div><span class="dot"></span></div><div class="quick"><textarea id="task-input" rows="1" placeholder="Giao việc cho phòng này..."></textarea><button id="create-task" class="primary">Giao</button></div><p class="tip" id="quick-tip">${online?'Agent chỉ chạy AI khi quản lý đã phê duyệt.':'Ngoại tuyến: chỉ lưu trên thiết bị, chưa đồng bộ D1.'}</p></div></aside></section>
-<section class="panel"><div class="panel-head"><div><span class="eyebrow">Hệ thống điều hành</span><h3><span id="tab-title"></span><span class="count" id="tab-count"></span></h3></div><button id="add-item" class="small-primary">+ Thêm</button></div><div id="data-tools" class="data-tools"></div><div id="data-content"></div></section></div>
+<section class="panel" ${panelOpen?'':'hidden'}><div class="panel-head"><div><span class="eyebrow">Hệ thống điều hành</span><h3><span id="tab-title"></span><span class="count" id="tab-count"></span></h3></div><div class="panel-actions"><button id="add-item" class="small-primary">+ Thêm</button><button id="close-panel" class="ghost" aria-label="Đóng bảng">✕</button></div></div><div id="data-tools" class="data-tools"></div><div id="data-content"></div></section></div>
 <dialog id="editor"><form id="editor-form"><div class="dialog-head"><h3 id="editor-title"></h3><button type="button" id="close-editor" class="ghost">✕</button></div><div id="editor-fields"></div><div class="dialog-actions"><button type="button" id="cancel-editor" class="ghost">Hủy</button><button class="primary">Lưu</button></div></form></dialog><div id="toast" role="status"></div>`}
 
+// Data panel floats over the full-screen office and opens only for the function picked on the rail.
+function setPanel(open){panelOpen=open;document.querySelector('.panel').hidden=!open;document.body.classList.toggle('panel-open',open);document.querySelectorAll('[data-tab]').forEach(b=>{const on=open&&b.dataset.tab===tab;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)})}
+// Overlays sit below the floating header; its height changes when it wraps on small screens.
+function fitHeader(){const h=document.querySelector('.top');if(h)document.documentElement.style.setProperty('--header',h.offsetHeight+'px')}
+addEventListener('resize',fitHeader);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&panelOpen&&!document.querySelector('dialog[open]'))setPanel(false)});
 function render(){
   office?.();office=null;app.innerHTML=frame();
   document.querySelector('#mode').onclick=()=>{mode=mode==='3d'?'2d':'3d';render()};
   document.querySelector('#change-password')?.addEventListener('click',passwordDialog);
   document.querySelector('#logout')?.addEventListener('click',async()=>{await api('logout',{method:'POST'}).catch(()=>{});user=null;render()});
-  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;renderData()});
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(panelOpen&&tab===b.dataset.tab)setPanel(false);else{tab=b.dataset.tab;setPanel(true);renderData()}});
+  document.querySelector('#close-panel').onclick=()=>setPanel(false);
+  document.body.classList.toggle('panel-open',panelOpen);fitHeader();
   document.querySelector('#create-task').onclick=createFromSide;
   document.querySelector('#task-input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();createFromSide()}};
   document.querySelector('#collapse-card').onclick=()=>{cardCollapsed=!cardCollapsed;document.querySelector('.space-card').classList.toggle('collapsed',cardCollapsed);document.querySelector('#collapse-card').textContent=cardCollapsed?'▴':'▾'};
@@ -82,7 +90,7 @@ const renderers={
   audit:r=>card(esc(ACTION[r.action]||r.action||r.text),esc(r.entity||''),`<span class="chip">${when(r.created_at||r.at)}</span>`,'',r.id)
 };
 async function renderData(){
-  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  document.querySelectorAll('[data-tab]').forEach(b=>{const on=panelOpen&&b.dataset.tab===tab;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)});
   document.querySelector('#tab-title').textContent=tabs.find(t=>t[0]===tab)?.[1];
   document.querySelector('#add-item').hidden=['audit','aiusage'].includes(tab)||(tab==='users'&&!can('admin'));
   const tools=document.querySelector('#data-tools'),target=document.querySelector('#data-content'),count=document.querySelector('#tab-count');
