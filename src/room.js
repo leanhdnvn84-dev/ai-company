@@ -197,7 +197,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
     case 'd6':{const ring=new THREE.Mesh(new THREE.TorusGeometry(.4,.035,10,40),mat('#ffffff',.2,0,'#fff6e0'));ring.position.set(X,1.55,Z);scene.add(ring);cyl(.02,.02,1.5,M.black,X,.75,Z);
       for(const[dx,c]of[[-1.2,'#e07a9a'],[1.1,'#f2c14e']]){const b=sph(.45,mat(c,.9),X+dx,.32,Z+.4);b.scale.set(1.1,.7,1.1)}return true}
     case 'd7':for(const dx of[-.9,.9]){box(1.2,.05,.6,M.cream,X+dx,.74,Z);box(.05,.55,.6,mat('#7a8796',.8),X+dx+.6,1.0,Z);chair(X+dx,Z+.7,Math.PI,M.fabric)}return true;
-    case 'd8':for(const y of[.1,.9,1.7]){box(2.6,.06,.8,mat('#d0c6b4',.7),X,y,Z);crates(X-1.05,y+.03,Z,5,['#b58a5a','#c9a06a','#a37b4c'])}for(const s of[-1,1])box(.08,2.2,.8,mat('#e88a5a',.5,.4),X+s*1.3,1.1,Z);return true;
+    case 'd8':for(const y of[.1,.9,1.7]){box(2.6,.06,.8,mat('#d0c6b4',.7),X,y,Z);place(boxShelfRow(2.4,Math.round(y*10)+5),X-1.2,y+.03,Z)}for(const s of[-1,1])box(.08,2.2,.8,mat('#e88a5a',.5,.4),X+s*1.3,1.1,Z);return true;
     case 'd9':for(const dx of[-.7,0,.7])for(let y=0;y<4;y++)box(.6,.34,.6,mat('#8b929c',.35,.6),X+dx,.18+y*.36,Z);return true;
     case 'd10':display(X-.2,1.6,Z+1.1,Math.PI,2.4,1.3);for(const dx of[-.8,.8])chair(X+dx,Z-.4,0,M.fabric);return true;
     case 'd11':for(const[dx,c]of[[-.9,'#c0392b'],[0,'#f2c14e'],[.9,'#c0392b']]){cyl(.005,.005,.8,M.black,X+dx,2.6,Z);const l=sph(.24,mat(c,.6,0,c),X+dx,2.05,Z);l.scale.set(1,1.3,1)}
