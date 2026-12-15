@@ -58,7 +58,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   const HAIR=['#16110d','#21170f','#3b2717','#5a3d26','#8a8580','#0e0e10'];
   const SHIRT=['#2d4572','#f3f1ec','#7a2e3a','#2f5d50','#34363f','#c9a46a','#5a6e8c','#d9d2c3','#46325c'];
   const PANTS=['#1d222c','#2a2e37','#3b404c','#4a3e31','#191c22'];
-  const allPeople=[],hitMeshes=[];
+  const allPeople=[],hitMeshes=[];let pickables=[];
   function tagDraw(P){
     const x=P.tc.getContext('2d'),st=STAT[P.status];x.clearRect(0,0,360,84);
     x.fillStyle='rgba(12,19,29,.9)';rr(x,4,6,352,72,36);x.fill();x.strokeStyle=st[1];x.lineWidth=3;x.stroke();
@@ -66,12 +66,18 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     x.fillStyle='#f2f0ea';x.textBaseline='middle';let fs=30;x.font=`700 ${fs}px ${FONT}`;while(x.measureText(P.name).width>280&&fs>18){fs-=2;x.font=`700 ${fs}px ${FONT}`}x.fillText(P.name,62,32);
     x.fillStyle='#9fb0c4';x.font=`500 20px ${FONT}`;x.fillText(st[0],62,60);P.tt.needsUpdate=true;
   }
+  function setBody(P,h){P.body=h.root;P.f=h.f;Object.assign(P,{hips:h.hips,chest:h.chest,head:h.head,sh:h.sh,el:h.el,hp:h.hp,kn:h.kn,eyes:h.eyes});P.root.add(h.root)}
+  // Swap a person's body for one of the given gender, keeping place, pose, name tag and click target.
+  function rebody(P,f){if(P.f===f)return;const old=P.body;P.root.remove(old);
+    const gone=new Set();old.traverse(m=>{if(m.isMesh)gone.add(m)});for(const arr of[hitMeshes,pickables])for(let k=arr.length-1;k>=0;k--)if(gone.has(arr[k]))arr.splice(k,1);
+    setBody(P,buildHuman({rnd,f}));if(P.hasHeadset)addHeadset(P);
+    P.body.traverse(m=>{if(m.isMesh){m.userData.p=P;hitMeshes.push(m);pickables.push(m)}})}
   function person(o){
-    const h=buildHuman({rnd,f:o.f,...(o.look||{})});
-    const P={...o,root:h.root,hips:h.hips,chest:h.chest,head:h.head,sh:h.sh,el:h.el,hp:h.hp,kn:h.kn,eyes:h.eyes,ph:rnd()*10,blink:2+rnd()*4};
+    // P.root is a wrapper so the body inside can be rebuilt (e.g. when an employee's gender is known)
+    const P={...o,root:new THREE.Group(),ph:rnd()*10,blink:2+rnd()*4};setBody(P,buildHuman({rnd,f:o.f,...(o.look||{})}));
     if(o.headset){const hs=new THREE.Mesh(new THREE.TorusGeometry(.108,.008,8,24,Math.PI),humanMat('#1b1d22',{rough:.4}));hs.position.y=.12;hs.rotation.y=Math.PI/2;P.head.add(hs);
       const mic=new THREE.Mesh(new THREE.CapsuleGeometry(.006,.07,4,8),humanMat('#1b1d22',{rough:.4}));mic.position.set(.075,.05,.05);mic.rotation.set(0,-.6,1.2);P.head.add(mic)}
-    P.root.traverse(m=>{if(m.isMesh){m.userData.p=P;hitMeshes.push(m)}});
+    P.body.traverse(m=>{if(m.isMesh){m.userData.p=P;hitMeshes.push(m)}});
     P.tc=document.createElement('canvas');P.tc.width=360;P.tc.height=84;P.tt=canvasTex(P.tc);
     P.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:P.tt,depthTest:false,transparent:true}));P.tag.scale.set(1.15,.27,1);P.tag.renderOrder=10;P.tag.position.y=2.05;P.root.add(P.tag);
     tagDraw(P);allPeople.push(P);return P;
@@ -130,7 +136,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   }
   /* ---------- per-department interiors: each room gets its own modern scene ---------- */
   const FLOORS={d1:'#2a2622',d2:'#e9e4da',d3:'#3a3430',d4:'#2b3138',d5:'#59606a',d6:'#d9d3c8',d7:'#2d3a47',d8:'#8d8576',d9:'#3d3529',d10:'#4a5560',d11:'#5b3d5e',d12:'#20262e'};
-  function addHeadset(p){const m=humanMat('#1b1d22',{rough:.4});const hs=new THREE.Mesh(G('hs',()=>new THREE.TorusGeometry(.1,.008,8,24,Math.PI)),m);hs.position.set(0,.12,-.005);hs.rotation.y=Math.PI/2;p.head.add(hs);
+  function addHeadset(p){p.hasHeadset=true;const m=humanMat('#1b1d22',{rough:.4});const hs=new THREE.Mesh(G('hs',()=>new THREE.TorusGeometry(.1,.008,8,24,Math.PI)),m);hs.position.set(0,.12,-.005);hs.rotation.y=Math.PI/2;p.head.add(hs);
     for(const s of[-1,1]){const cup=new THREE.Mesh(cyl(.028,.028,.02,14),m);cup.rotation.z=Math.PI/2;cup.position.set(s*.092,.11,-.005);p.head.add(cup)}
     const mic=new THREE.Mesh(G('mic',()=>new THREE.CapsuleGeometry(.005,.08,4,8)),m);mic.position.set(.07,.06,.055);mic.rotation.set(0,-.7,1.25);p.head.add(mic)}
   function furnish(id,g,{seat,station,stand,face}){
@@ -249,9 +255,9 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   function applyData(rows,staff){
     const sum=summarizeDepartments(rows||[],departments);
     DEPTS.forEach(d=>{const c=d.shared?countTasks(tasksForSpace(d.id,rows||[])):sum[d.id]||{active:0,review:0,pending:0};d.doing=c.active;d.review=c.review;d.todo=c.pending;
-      const names=d.shared?[]:(staff||[]).filter(e=>e.department===d.id&&e.status!=='inactive').map(e=>e.name);
+      const crew=d.shared?[]:(staff||[]).filter(e=>e.department===d.id&&e.status!=='inactive'),names=crew.map(e=>e.name);
       let a=d.doing,r=d.review,t=d.todo;
-      d.people.forEach((p,k)=>{p.name=names[k]||`Agent ${d.role} ${k+1}`;p.status=a-->0?'doing':r-->0?'review':t-->0?'todo':'idle';tagDraw(p)});
+      d.people.forEach((p,k)=>{const g=crew[k]?.gender;if(g==='female'||g==='male')rebody(p,g==='female');p.name=names[k]||`Agent ${d.role} ${k+1}`;p.status=a-->0?'doing':r-->0?'review':t-->0?'todo':'idle';tagDraw(p)});
       labelDraw(d)});
     walkers.forEach(p=>{p.name=`Agent ${DEPTS[p.dept].role}`;p.status='walk';tagDraw(p)});
     renderList();if(sel!=null&&!detail)onSelect(DEPTS[sel].id);
@@ -300,14 +306,14 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   /* ---------- luxury room detail (separate scene) ---------- */
   function openDetail(id){const space=findSpace(id);if(!space)return;detail?.dispose();const i=Math.max(0,departments.findIndex(d=>d.id===id));detailId=id;
     const act=departments.some(d=>d.id===id)?summarizeDepartments(currentTasks,departments)[id]:countTasks(tasksForSpace(id,currentTasks));
-    detail=createRoomScene(space,i,act,{kind:space.kind||'dept',tasks:tasksForSpace(id,currentTasks),renderer:R});detail.resize(container.clientWidth,container.clientHeight);if(hq)detailFx=makeFX(R,detail.scene,detail.camera,{aoRadius:.35,bloom:.16});
+    detail=createRoomScene(space,i,act,{kind:space.kind||'dept',tasks:tasksForSpace(id,currentTasks),renderer:R,staff:(currentStaff||[]).filter(e=>e.department===id&&e.status!=='inactive')});detail.resize(container.clientWidth,container.clientHeight);if(hq)detailFx=makeFX(R,detail.scene,detail.camera,{aoRadius:.35,bloom:.16});
     ctl.enabled=false;tip.hidden=true;roomName.innerHTML=`<span>${esc(space.role||'')}</span><b>${esc(space.name)}</b>`;renderTools();onSelect(id)}
   function closeDetail(){detailFx?.dispose();detailFx=null;detail?.dispose();detail=null;detailId=null;ctl.enabled=true;R.toneMappingExposure=night?.95:1.05;renderTools()}
   function open(id){const i=DEPTS.findIndex(d=>d.id===id);if(i>=0){if(detail)closeDetail();focusRoom(i)}else openDetail(id)}
 
   /* ---------- picking ---------- */
   const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let hoverP=null,hoverR=null,down=null;
-  const pickables=[...hitMeshes,...rooms.map(r=>r.carpet),...rooms.map(r=>r.lab)];
+  pickables=[...hitMeshes,...rooms.map(r=>r.carpet),...rooms.map(r=>r.lab)];
   const ndc=e=>{const b=cv.getBoundingClientRect();mp.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);return b};
   function hit(e){ndc(e);ray.setFromCamera(mp,cam);return ray.intersectObjects(pickables,false).find(h=>h.object.visible&&(!h.object.parent||h.object.parent.visible!==false))}
   cv.addEventListener('pointermove',e=>{
@@ -379,6 +385,8 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   const dispose=()=>{disposed=true;fx?.dispose();detailFx?.dispose();cancelAnimationFrame(raf);observer.disconnect();detail?.dispose();ctl.dispose();
     const res=new Set();S.traverse(o=>{if(o.geometry)res.add(o.geometry);for(const m of [].concat(o.material||[])){res.add(m);if(m.map)res.add(m.map)}});res.forEach(r=>r.dispose());envTex.dispose();pm.dispose();R.dispose();container.replaceChildren()};
   dispose.setActivity=(rows,staff)=>{currentTasks=rows||[];if(staff)currentStaff=staff;applyData(currentTasks,currentStaff);if(detail&&detailId){const act=departments.some(d=>d.id===detailId)?summarizeDepartments(currentTasks,departments)[detailId]:countTasks(tasksForSpace(detailId,currentTasks));detail.setActivity(act,tasksForSpace(detailId,currentTasks))}};
+  // read-only summary for tests and debugging: who sits where, and as which gender
+  container.officePeople=()=>allPeople.map(p=>({name:p.name,dept:DEPTS[p.dept]?.id,female:p.f}));
   dispose.open=open;dispose.close=()=>{if(detail)closeDetail();overview()};
   return dispose;
 }

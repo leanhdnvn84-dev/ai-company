@@ -18,7 +18,10 @@ export const ROOM_VIEWS={
  * Luxury interior for one department or shared space.
  * kind: 'dept' | 'director' | 'meeting' | 'ops'
  */
-export function createRoomScene(space,index,initialActivity={total:0,review:0},{kind='dept',tasks=[],renderer=null}={}){
+export function createRoomScene(space,index,initialActivity={total:0,review:0},{kind='dept',tasks=[],renderer=null,staff=[]}={}){
+  // seated people take the gender of the department's employees, in order; extra seats stay random
+  const genders=staff.map(e=>e.gender==='female'?true:e.gender==='male'?false:undefined);let gi=0;
+  const staffPerson=seed=>createPerson(seed,1,{f:genders[gi++]});
   const scene=new THREE.Scene();
   const sky=skyTexture();scene.background=sky;
   let pmrem=null,envTexture=null;
@@ -120,7 +123,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
     const lamp=group(-.95,.79,-.25,0,g);cyl(.08,.1,.03,M.brass,0,.015,0,lamp,16);cyl(.012,.012,.42,M.brass,0,.22,0,lamp,6);cyl(.07,.12,.12,M.brass,0,.44,0,lamp,16);cyl(.1,.1,.01,M.emissive,0,.38,0,lamp,16);
     cyl(.04,.035,.09,M.cream,.82,.84,.2,g,12);box(.3,.02,.22,M.paper,-.62,.8,.18,g).rotation.y=.2;
     chair(0,.62,Math.PI,M.leatherDark,g);
-    let person=null;if(seated){person=createPerson(index*5+Math.round(x*3+z+9),1);person.sit();person.root.position.set(0,.06,.64);person.root.rotation.y=Math.PI;g.add(person.root)}
+    let person=null;if(seated){person=staffPerson(index*5+Math.round(x*3+z+9));person.sit();person.root.position.set(0,.06,.64);person.root.rotation.y=Math.PI;g.add(person.root)}
     return {g,person};
   };
   const sofa=(x,z,ry,len=2.2)=>{const g=group(x,0,z,ry),n=Math.max(1,Math.round(len/.75));rbox(len,.4,.9,.12,M.leather,0,.32,0,g);rbox(len,.55,.22,.1,M.leather,0,.7,-.36,g);for(const s of [-1,1])rbox(.22,.55,.9,.08,M.leather,s*(len/2-.11),.5,0,g);for(let k=0;k<n;k++)rbox(len/n-.06,.12,.66,.1,M.leather,-len/2+(k+.5)*len/n,.58,.07,g);for(const s of [-1,1])for(const t of [-1,1])cyl(.03,.02,.12,M.brass,s*(len/2-.15),.06,t*.35,g,8);return g};
@@ -139,7 +142,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   if(kind==='meeting'){
     rbox(7,.08,2.2,.9,M.marbleDark,0,.78,-.2);for(const dx of [-2.4,0,2.4])box(.5,.74,.5,M.brass,dx,.37,-.2);
     const spots=[];for(const dx of [-2.7,-1.35,0,1.35,2.7])spots.push([dx,-1.75,0],[dx,1.35,Math.PI]);
-    spots.forEach(([dx,dz,ry],i)=>{chair(dx,dz,ry,M.leather);if(i%3!==2){const p=createPerson(i+index,1);p.sit();p.root.position.set(dx,.06,dz);p.root.rotation.y=ry?0:Math.PI;scene.add(p.root);seated.push(p)}});
+    spots.forEach(([dx,dz,ry],i)=>{chair(dx,dz,ry,M.leather);if(i%3!==2){const p=staffPerson(i+index);p.sit();p.root.position.set(dx,.06,dz);p.root.rotation.y=ry?0:Math.PI;scene.add(p.root);seated.push(p)}});
     display(-3.2,2.3,-5.85,0,4.2,2.36);pendant(-2,-.2);pendant(2,-.2);
     sofa(5.2,3.9,-Math.PI/2);coffeeTable(3.9,3.9,.45);
     loop=[[-4.2,-2.7],[3.6,-2.7],[3.6,2.4],[-4.2,2.4]];

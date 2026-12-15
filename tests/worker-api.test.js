@@ -7,7 +7,7 @@ import worker,{aiLimits,extractUsage,quotaDecision,resetRefusal,usageWindow} fro
 // Minimal D1 stand-in backed by node:sqlite so the real SQL in worker.js runs.
 function d1(){
   const db=new DatabaseSync(':memory:');
-  for(const file of ['0001_v3.sql','0002_ai_usage.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+  for(const file of ['0001_v3.sql','0002_ai_usage.sql','0003_employee_gender.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
   const statement=(sql,args=[])=>({
     bind:(...values)=>statement(sql,values.map(v=>v===undefined?null:v)),
     first:async()=>db.prepare(sql).get(...args)??null,
@@ -160,4 +160,16 @@ test('delete requires manager (admin for employees/budget), blocks projects with
   assert.equal((await t.call('projects/'+project.data.id,{method:'DELETE',session:t.owner})).status,200);
   const audit=t.env.DB.raw.prepare("SELECT entity FROM v3_audit WHERE action='delete' ORDER BY entity").all().map(r=>r.entity);
   assert.deepEqual(audit,['projects','tasks']);
+});
+
+test('employees store gender (Nam/Nữ) and reject other values',async()=>{
+  const t=await withOwner();
+  const e=await t.call('employees',{method:'POST',session:t.owner,body:{name:'Lan',role:'Kế toán',department:'d9',gender:'female'}});
+  assert.equal(e.status,201);assert.equal(e.data.gender,'female');
+  const none=await t.call('employees',{method:'POST',session:t.owner,body:{name:'Minh',role:'Kỹ thuật',department:'d5'}});
+  assert.equal(none.data.gender,'');
+  assert.equal((await t.call('employees',{method:'POST',session:t.owner,body:{name:'X',role:'Y',department:'d1',gender:'robot'}})).status,400);
+  assert.equal((await t.call('employees/'+none.data.id,{method:'PATCH',session:t.owner,body:{gender:'male'}})).status,200);
+  const rows=(await t.call('employees',{session:t.owner})).data;
+  assert.deepEqual(rows.map(r=>[r.name,r.gender]).sort(),[['Lan','female'],['Minh','male']]);
 });
