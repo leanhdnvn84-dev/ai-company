@@ -39,7 +39,7 @@ const routing=[
 export function assignDepartment(text){const s=String(text||'').toLowerCase();return (routing.find(([re])=>re.test(s))||[null,'d1'])[1]}
 // Shared spaces beside the 12 departments. `tasksFrom` decides which tasks their screens show.
 export const sharedSpaces=[
-  {id:'a1',name:'Phòng Chủ tịch',role:'Chairman',description:'Quyết định chiến lược và phê duyệt cuối cùng',kind:'chairman',tasksFrom:'d1'},
+  {id:'a1',name:'Phòng Giám đốc',role:'Director',description:'Giám đốc điều hành, quyết định và phê duyệt cuối cùng',kind:'director',tasksFrom:'d1'},
   {id:'a2',name:'Phòng họp',role:'Meeting',description:'Họp điều phối giữa các phòng ban và chi nhánh',kind:'meeting',tasksFrom:'review'},
   {id:'a3',name:'Trung tâm điều hành',role:'Operations',description:'Giám sát toàn bộ công việc theo thời gian thực',kind:'ops',tasksFrom:'all'}
 ];

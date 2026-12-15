@@ -4,6 +4,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {departments,sharedSpaces,findSpace,tasksForSpace} from './model.js';
 import {summarizeDepartments,countTasks} from './office-state.js';
 import {createRoomScene,ROOM_VIEWS} from './room.js';
+import {buildHuman,material as humanMat} from './human.js';
 
 // Office overview built to match the "AI Company 3D – bản demo giao diện mới" artifact:
 // a 4×3 grid of glass rooms with coloured carpets, door signs, floating count labels,
@@ -13,7 +14,7 @@ const FONT='"Be Vietnam Pro",Inter,system-ui,sans-serif';
 export const ROOM_COLORS=['#d4a853','#6fa8dc','#4fc3c8','#c98bd6','#e88a5a','#7cc47f','#f2c14e','#e07a9a','#5fb39a','#9aa3b5','#7f9cf5','#e56b6b'];
 const STAT={doing:['Đang làm','#4fd1c5'],review:['Chờ kiểm tra','#f0a33a'],todo:['Chờ xử lý','#7f9cf5'],idle:['Sẵn sàng','#8ea0b5'],walk:['Đang di chuyển','#8ea0b5']};
 const SHARED_COLORS=['#e3c27a','#b9a6e0','#4fd1c5'];
-// executive wing behind the 4×3 grid: Phòng Chủ tịch, Phòng họp, Trung tâm điều hành
+// executive wing behind the 4×3 grid: Phòng Giám đốc, Phòng họp, Trung tâm điều hành
 const SW=12,SZ=-20;
 const RW=9,RD=7,GAP=3,COLS=4;
 const roomPos=i=>({x:(i%COLS-1.5)*(RW+GAP),z:(Math.floor(i/COLS)-1)*(RD+GAP)});
@@ -64,47 +65,10 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     x.fillStyle='#9fb0c4';x.font=`500 20px ${FONT}`;x.fillText(st[0],62,60);P.tt.needsUpdate=true;
   }
   function person(o){
-    const P={...o,root:new THREE.Group(),sh:[],el:[],hp:[],kn:[],eyes:[],ph:rnd()*10,blink:2+rnd()*4};
-    const skin=M(o.skin,.55),shirt=M(o.shirt,.8),pants=M(o.pants,.85),shoe=M('#141110',.4),hair=M(o.hair,.85),white=M('#f6f4f0',.3),dark=M('#141414',.2),lip=M('#b06a62',.6);
-    const jacket=o.jacket?M(o.jacket,.7):shirt;
-    const hips=new THREE.Group();hips.position.y=.95;P.root.add(hips);P.hips=hips;
-    mesh(cap(.13,.14),pants,0,.02,0,hips).rotation.z=Math.PI/2;
-    const chest=new THREE.Group();chest.position.y=.05;hips.add(chest);P.chest=chest;
-    const w=o.f?.92:1;
-    const tor=mesh(cap(.15,.27),jacket,0,.25,0,chest);tor.scale.set(1.18*w,1,.72);
-    if(o.jacket){mesh(box(.12,.3,.02),shirt,0,.3,.105,chest,false);if(o.tie)mesh(box(.035,.24,.012),M('#7d1f2a',.5),0,.28,.118,chest,false)}
-    mesh(cyl(.048,.055,.1,12),skin,0,.53,0,chest);
-    const head=new THREE.Group();head.position.y=.57;chest.add(head);P.head=head;
-    mesh(sph(.105),skin,0,.1,0,head).scale.set(.9,1.1,.97);
-    mesh(sph(.08),skin,0,.03,.02,head).scale.set(.85,.7,.95);
-    for(const s of[-1,1]){
-      mesh(sph(.025),skin,s*.094,.1,0,head).scale.set(.5,1,.8);
-      const e=new THREE.Group();e.position.set(s*.036,.115,.088);head.add(e);
-      mesh(sph(.017),white,0,0,0,e,false).scale.set(1.15,.85,.6);mesh(sph(.0095),dark,0,0,.008,e,false);P.eyes.push(e);
-      mesh(box(.04,.008,.01),hair,s*.037,.143,.093,head,false).rotation.z=-s*.12;
-    }
-    mesh(sph(.017),skin,0,.085,.1,head,false).scale.set(.8,1.2,1);
-    mesh(box(.038,.008,.008),lip,0,.045,.093,head,false);
-    const capG=G('hcap',()=>new THREE.SphereGeometry(.113,22,14,0,Math.PI*2,0,Math.PI*.55));
-    const hc=mesh(capG,hair,0,.115,-.008,head);hc.scale.set(.94,1.08,1.02);hc.rotation.x=-.18;
-    if(o.hairStyle==='long'){mesh(box(.2,.28,.06),hair,0,-.02,-.075,head);mesh(box(.05,.2,.06),hair,-.088,0,-.02,head);mesh(box(.05,.2,.06),hair,.088,0,-.02,head)}
-    if(o.hairStyle==='bun')mesh(sph(.05),hair,0,.17,-.1,head);
-    if(o.hairStyle==='pony')mesh(cap(.035,.14),hair,0,.02,-.13,head).rotation.x=.35;
-    for(const s of[-1,1]){
-      const sh=new THREE.Group();sh.position.set(s*.2*w,.45,0);chest.add(sh);
-      mesh(sph(.065),jacket,0,0,0,sh);mesh(cap(.052,.2),jacket,0,-.14,0,sh);
-      const el=new THREE.Group();el.position.y=-.29;sh.add(el);
-      mesh(cap(.046,.19),jacket,0,-.13,0,el);mesh(cyl(.04,.042,.03,10),shirt,0,-.25,0,el,false);
-      mesh(sph(.048),skin,0,-.3,.005,el).scale.set(.75,1.15,.55);
-      P.sh.push(sh);P.el.push(el);
-    }
-    for(const s of[-1,1]){
-      const hp=new THREE.Group();hp.position.set(s*.085,-.02,0);hips.add(hp);
-      mesh(cap(.072,.3),pants,0,-.22,0,hp);
-      const kn=new THREE.Group();kn.position.y=-.45;hp.add(kn);
-      mesh(cap(.058,.32),pants,0,-.22,0,kn);mesh(box(.095,.065,.25),shoe,0,-.465,.05,kn);
-      P.hp.push(hp);P.kn.push(kn);
-    }
+    const h=buildHuman({rnd,f:o.f,...(o.look||{})});
+    const P={...o,root:h.root,hips:h.hips,chest:h.chest,head:h.head,sh:h.sh,el:h.el,hp:h.hp,kn:h.kn,eyes:h.eyes,ph:rnd()*10,blink:2+rnd()*4};
+    if(o.headset){const hs=new THREE.Mesh(new THREE.TorusGeometry(.108,.008,8,24,Math.PI),humanMat('#1b1d22',{rough:.4}));hs.position.y=.12;hs.rotation.y=Math.PI/2;P.head.add(hs);
+      const mic=new THREE.Mesh(new THREE.CapsuleGeometry(.006,.07,4,8),humanMat('#1b1d22',{rough:.4}));mic.position.set(.075,.05,.05);mic.rotation.set(0,-.6,1.2);P.head.add(mic)}
     P.root.traverse(m=>{if(m.isMesh){m.userData.p=P;hitMeshes.push(m)}});
     P.tc=document.createElement('canvas');P.tc.width=360;P.tc.height=84;P.tt=canvasTex(P.tc);
     P.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:P.tt,depthTest:false,transparent:true}));P.tag.scale.set(1.15,.27,1);P.tag.renderOrder=10;P.tag.position.y=2.05;P.root.add(P.tag);
@@ -112,9 +76,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   }
   function newPerson(dept,status,extra){
     const f=rnd()<.48;
-    return person(Object.assign({f,name:'',dept,status,skin:pick(SKIN),hair:pick(HAIR),shirt:pick(SHIRT),pants:pick(PANTS),
-      jacket:rnd()<.45?pick(['#1f2a3d','#2b2b30','#3d3428','#21352f']):null,tie:!f&&rnd()<.5,
-      hairStyle:f?pick(['long','bun','pony','long']):'short'},extra));
+    return person(Object.assign({f,name:'',dept,status},extra));
   }
 
   /* ---------- layout ---------- */
@@ -161,10 +123,73 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     mesh(box(.5,.02,.16),M('#2a2d33',.4),x,.79,z+.08,par,false);
     mesh(cyl(.04,.035,.1,12),M('#f2efe8',.3),x+.6,.83,z+.1,par);
   }
+  /* ---------- per-department interiors: each room gets its own modern scene ---------- */
+  const FLOORS={d1:'#2a2622',d2:'#e9e4da',d3:'#3a3430',d4:'#2b3138',d5:'#59606a',d6:'#d9d3c8',d7:'#2d3a47',d8:'#8d8576',d9:'#3d3529',d10:'#4a5560',d11:'#5b3d5e',d12:'#20262e'};
+  function addHeadset(p){const m=humanMat('#1b1d22',{rough:.4});const hs=new THREE.Mesh(G('hs',()=>new THREE.TorusGeometry(.1,.008,8,24,Math.PI)),m);hs.position.set(0,.12,-.005);hs.rotation.y=Math.PI/2;p.head.add(hs);
+    for(const s of[-1,1]){const cup=new THREE.Mesh(cyl(.028,.028,.02,14),m);cup.rotation.z=Math.PI/2;cup.position.set(s*.092,.11,-.005);p.head.add(cup)}
+    const mic=new THREE.Mesh(G('mic',()=>new THREE.CapsuleGeometry(.005,.08,4,8)),m);mic.position.set(.07,.06,.055);mic.rotation.set(0,-.7,1.25);p.head.add(mic)}
+  function furnish(id,g,{seat,station,stand,face}){
+    const B=(w,h,dd,c,x,y,z,r=.6,m=0,ex)=>mesh(box(w,h,dd),M(c,r,m,ex),x,y,z,g);
+    const glow=(c,k=.8)=>({emissive:c,emissiveIntensity:k});
+    const scr=(w,h,x,y,z,ry=0,c='#3fa7d6')=>{const s=new THREE.Group();s.position.set(x,y,z);s.rotation.y=ry;g.add(s);mesh(box(w,h,.05),frameM,0,0,0,s);mesh(box(w-.08,h-.08,.01),M('#0d1824',.3,0,glow(c,.6)),0,0,.03,s,false);return s};
+    const boxes=(x,y,z,n,cols)=>{for(let k=0;k<n;k++)B(.32,.26,.3,cols[k%cols.length],x+k*.36,y+.13,z,.8)};
+    switch(id){
+    case 'd1':{ // executive boardroom: walnut table, leather chairs, video wall
+      B(4.2,.08,1.4,'#3a2416',0,.76,-.4,.35);for(const s of[-1,1])B(.12,.72,1,'#c9a15a',s*1.7,.37,-.4,.3,.8);
+      for(const x of[-1.4,0,1.4]){face(x,-1.55,x,-.4,'read');face(x,.75,x,-.4,'read')}
+      scr(4,1.6,0,1.75,-3.3);B(1.4,.9,.5,'#1d1d22',3.4,.45,2.6,.5);plant(g,-3.6,2.4,1.2);break}
+    case 'd2':{ // retail showroom: glass display island + wall shelving with products
+      B(3,.9,1,'#f4f1ea',0,.45,-.2,.3);mesh(box(3,.04,1),glassM,0,.92,-.2,g,false);
+      for(const x of[-1,0,1]){B(.34,.02,.24,'#2a2d33',x,.95,-.2,.3,.6);B(.34,.22,.01,'#0d1824',x,1.07,-.3,.3,0,glow('#6fa8dc',.7))}
+      for(const y of[.6,1.2,1.8]){B(7.6,.05,.45,'#e8e2d6',0,y,-3.1,.5);boxes(-3.5,y+.02,-3.1,20,['#6fa8dc','#f2f0ea','#34363f','#d4a853'])}
+      stand(.2,-1.2,0);stand(-1.6,1.4,Math.PI*.8,'stand');station(3.3,2.2,true,Math.PI);break}
+    case 'd3':{ // B2B consulting lounge: two sofas, coffee table, proposal screen
+      for(const s of[-1,1]){B(2.2,.42,.85,'#5a4a3c',-1.2,.21,s*1.15-.2,.9);B(2.2,.5,.2,'#5a4a3c',-1.2,.6,s*1.55-.2,.9)}
+      B(1.2,.05,.7,'#c9a15a',-1.2,.42,-.2,.3,.7);for(const s of[-1,1])face(-1.2+s*.5,s*1.05-.2,-1.2,-.2,'read');
+      scr(2.2,1.2,-1.2,1.7,-3.3);station(2.6,-1.3,true);station(2.6,1.6,true);break}
+    case 'd4':{ // IT solutions: server racks with LEDs + multi-monitor engineering desks
+      for(const x of[-3.6,-2.8,-2]){B(.7,2.1,.8,'#15191f',x,1.05,-2.9,.4,.5);for(let k=0;k<10;k++)B(.5,.02,.01,k%3?'#4fd1c5':'#7cc47f',x,.2+k*.18,-2.49,.3,0,glow(k%3?'#4fd1c5':'#7cc47f',1.2))}
+      station(.8,-1.4,true);station(3,-1.4,true);B(2.4,.06,.9,'#9aa3b5',1.9,.85,1.7,.4,.6);boxes(1,.88,1.6,4,['#34363f','#6fa8dc']);stand(1.9,2.5,Math.PI,'stand');break}
+    case 'd5':{ // repair workshop: ESD benches, open laptops, parts bins
+      for(const z of[-1.6,1.1]){B(3.6,.06,.9,'#3b6e58',-1.6,.88,z,.6);for(const s of[-1,1])B(.06,.85,.8,'#9aa3b5',-1.6+s*1.7,.43,z,.3,.8);
+        for(const x of[-2.8,-1.6,-.4]){B(.36,.02,.25,'#2a2d33',x,.92,z,.3,.5);const l=B(.36,.24,.01,'#0d1824',x,1.04,z-.12,.3,0,glow('#e88a5a',.5));l.rotation.x=-.2}
+        stand(-1.6,z+.75,Math.PI,'stand')}
+      for(let y=0;y<4;y++)for(let x=0;x<4;x++)B(.4,.2,.35,['#e88a5a','#f2c14e','#6fa8dc','#7cc47f'][(x+y)%4],2.4+x*.45,.4+y*.42,-3.1,.7);
+      B(1.9,.05,.45,'#9aa3b5',3.1,.3,-3.1,.4,.7);station(3,1.4,true);break}
+    case 'd6':{ // marketing studio: standing desks, ring light + camera, beanbags, big screen
+      for(const x of[-3,-1.3]){B(1.3,.05,.7,'#f4f1ea',x,1.08,-1.6,.4);B(.08,1.05,.08,'#34363f',x,.53,-1.6,.4,.6);B(.7,.42,.03,'#0d1824',x,1.38,-1.85,.3,0,glow('#7cc47f',.6));stand(x,-1.05,Math.PI,'stand')}
+      scr(3,1.5,1.6,1.7,-3.3,0,'#e07a9a');const rl=new THREE.Mesh(G('ring',()=>new THREE.TorusGeometry(.35,.03,10,32)),M('#ffffff',.2,0,glow('#fff6e0',1.6)));rl.position.set(2.8,1.5,1.2);g.add(rl);B(.03,1.4,.03,'#34363f',2.8,.7,1.2,.4,.6);
+      B(.2,.14,.25,'#1b1d22',2,1.3,1.2,.3);B(.03,1.25,.03,'#34363f',2,.63,1.2,.4,.6);
+      for(const[x,c]of[[-3,'#e07a9a'],[-1.9,'#f2c14e']]){const b=mesh(sph(.45),M(c,.9),x,.32,1.8,g);b.scale.set(1.1,.7,1.1)}face(-2.45,1.2,-2.45,2.5,'read');break}
+    case 'd7':{ // customer care call centre: two rows of headset desks with dividers
+      for(const z of[-1.6,1.1])for(const x of[-3,-1,1,3]){station(x,z,true,Math.PI,{headset:true});B(.05,.5,.8,'#7a8796',x+1,1.0,z-.3,.8)}
+      scr(2.4,.9,0,2.1,-3.3,0,'#e07a9a');break}
+    case 'd8':{ // purchasing & logistics: pallet racking with cartons, packing table
+      for(const x of[-3,-1]){for(const s of[-1,1])B(.08,2.4,.9,'#e88a5a',x+s*.9,1.2,-2.8,.5,.4);for(const y of[.15,.95,1.75]){B(1.9,.06,.9,'#d0c6b4',x,y,-2.8,.7);boxes(x-.8,y+.03,-2.8,5,['#b58a5a','#c9a06a','#a37b4c'])}}
+      B(2,.06,.9,'#c8b89c',1.8,.85,-.2,.6);boxes(1,.88,-.2,3,['#b58a5a','#c9a06a']);stand(1.8,.55,Math.PI,'stand');
+      B(1.2,.14,.9,'#9a7a4e',-2,.07,1.6,.8);boxes(-2.5,.14,1.6,3,['#b58a5a','#a37b4c']);station(3,1.6,true);break}
+    case 'd9':{ // finance: paired desks, file cabinets, safe
+      station(-2.2,-1.4,true);station(0,-1.4,true);station(-2.2,1.5,true);
+      for(const x of[2.4,3,3.6])for(let y=0;y<4;y++)B(.55,.32,.6,'#8b929c',x,.18+y*.34,-3,.35,.6);
+      B(.8,.9,.7,'#2b2f36',3.4,.45,1.8,.3,.7);mesh(cyl(.1,.1,.05,16),M('#c9a15a',.3,.8),3.4,.5,2.17,g).rotation.x=Math.PI/2;break}
+    case 'd10':{ // HR & training room: trainer at a screen, rows of learners
+      scr(3.4,1.6,0,1.8,-3.3,0,'#7f9cf5');stand(-2.1,-2.4,0,'stand');
+      for(const z of[-.6,1.2])for(const x of[-2.4,-.8,.8,2.4]){B(1.1,.05,.45,'#f4f1ea',x,.74,z-.5,.4);face(x,z,x,-3.4,'read')}break}
+    case 'd11':{ // Huế branch: royal purple accents, hanging lanterns, tea table
+      for(const[x,c]of[[-3,'#c0392b'],[-1.2,'#f2c14e'],[1.2,'#c0392b'],[3,'#f2c14e']]){mesh(cyl(.005,.005,.6,4),frameM,x,2.65,-2.4,g,false);const l=mesh(sph(.22),M(c,.6,0,glow(c,.9)),x,2.2,-2.4,g,false);l.scale.set(1,1.3,1)}
+      B(1.2,.06,.8,'#5d3a24',-2.2,.45,1.4,.4);mesh(cyl(.06,.05,.12,12),M('#f2efe8',.3),-2.2,.54,1.4,g);for(const s of[-1,1])face(-2.2+s*.9,1.4,-2.2,1.4,'read');
+      station(.6,-1.4,true);station(2.8,-1.4,true);B(1.4,.9,.5,'#6a3d76',2.6,.45,2,.5);break}
+    case 'd12':{ // building management: CCTV video wall + control console
+      for(let r=0;r<3;r++)for(let c=0;c<5;c++)scr(1.15,.68,-2.4+c*1.2,1.1+r*.72,-3.3,0,['#4fc3c8','#7cc47f','#9aa3b5'][(r+c)%3]);
+      B(4.6,.08,1,'#1b222d',0,.78,-.9,.4,.4);B(4.6,.7,.08,'#1b222d',0,.4,-.45,.4,.4);
+      for(const x of[-1.2,1.2]){face(x,-.05,x,-3.3,'type');B(.6,.36,.03,'#0d1824',x,1.05,-1.2,.3,0,glow('#4fc3c8',.6))}station(3,2,true);break}
+    default:{const spots=[[-2.1,-1.5],[2.1,-1.5],[-2.1,1.4],[2.1,1.4]];spots.forEach(([dx,dz],k)=>station(dx,dz,k<3))}
+    }
+  }
   DEPTS.forEach((d,i)=>{
     const RW=d.w,g=new THREE.Group();g.position.set(d.x,0,d.z);S.add(g);
     const tint=new THREE.Color(d.col).lerp(new THREE.Color('#1b2433'),.72);
-    const carpet=mesh(box(RW-.7,.03,RD-.7),new THREE.MeshStandardMaterial({color:tint,roughness:.95}),0,.03,0,g,false);carpet.userData.room=i;
+    const carpet=mesh(box(RW-.7,.03,RD-.7),new THREE.MeshStandardMaterial({color:FLOORS[d.id]?new THREE.Color(FLOORS[d.id]).lerp(tint,.25):tint,roughness:.9}),0,.03,0,g,false);carpet.userData.room=i;
     mesh(box(RW,2.7,.16),woodM,0,1.35,-RD/2,g);
     for(let k=-Math.floor(RW/2/.95);k<=Math.floor(RW/2/.95);k++)mesh(box(.04,2.6,.02),M('#7a5032',.45),k*.95,1.35,-RD/2+.09,g,false);
     const pl=new THREE.Mesh(new THREE.PlaneGeometry(3,.585),new THREE.MeshBasicMaterial({map:signTex(d),toneMapped:false}));pl.position.set(0,2.1,-RD/2+.1);g.add(pl);
@@ -180,8 +205,12 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     d.lc=document.createElement('canvas');d.lc.width=640;d.lc.height=240;d.lt=canvasTex(d.lc);
     const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:d.lt,depthTest:false,transparent:true}));lab.scale.set(6.4,2.4,1);lab.position.set(0,5.2,0);lab.renderOrder=20;lab.userData.room=i;g.add(lab);
     const seat=(par,x,z,ry,mode)=>{chair(par,x,z,ry+Math.PI);const p=newPerson(i,'idle',{mode});p.root.position.set(x+Math.sin(ry)*.14,0,z+Math.cos(ry)*.14);p.root.rotation.y=ry+Math.PI;par.add(p.root);d.people.push(p);return p};
-    const station=(dx,dz,withPerson)=>{const w=new THREE.Group();w.position.set(dx,0,dz-.3);w.rotation.y=Math.PI;g.add(w);desk(w,0,0);
-      if(withPerson)seat(w,0,.72,0,rnd()<.75?'type':'read');else chair(w,0,.72,Math.PI)};
+    // station: desk + chair; rot PI = person faces the glass front (+z), 0 = faces the back wall
+    const station=(dx,dz,withPerson,rot=Math.PI,extra)=>{const w=new THREE.Group();w.position.set(dx,0,dz-.3);w.rotation.y=rot;g.add(w);desk(w,0,0);
+      if(withPerson){const p=seat(w,0,.72,0,rnd()<.75?'type':'read');if(extra?.headset)addHeadset(p);return p}chair(w,0,.72,Math.PI);return null};
+    const stand=(x,z,ry,mode='stand')=>{const p=newPerson(i,'idle',{mode});p.root.position.set(x,0,z);p.root.rotation.y=ry;g.add(p.root);d.people.push(p);return p};
+    // seat a person at (x,z) facing the point (tx,tz)
+    const face=(x,z,tx,tz,mode='read')=>seat(g,x,z,Math.atan2(tx-x,tz-z)-Math.PI,mode);
     if(d.kind==='meeting'){
       mesh(box(6.2,.07,1.7),M('#2b2420',.3,.1),0,.76,-.3,g);for(const dx of[-2.4,0,2.4])mesh(box(.5,.72,.5),metalM,dx,.37,-.3,g);
       for(const dx of[-2.4,-1.2,0,1.2,2.4]){seat(g,dx,-1.45,Math.PI,'read');if(dx!==0)seat(g,dx,.85,0,'read')}
@@ -189,20 +218,18 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     }else if(d.kind==='ops'){
       for(const dx of[-3.6,0,3.6])station(dx,1.2,true);
       for(const dx of[-3.9,0,3.9]){mesh(box(3.5,1.6,.06),frameM,dx,1.7,-RD/2+.12,g);mesh(box(3.35,1.45,.02),screenM,dx,1.7,-RD/2+.16,g,false)}
-    }else if(d.kind==='chairman'){
+    }else if(d.kind==='director'){
       const w=new THREE.Group();w.position.set(0,0,-.6);w.rotation.y=Math.PI;g.add(w);mesh(box(3.2,.08,1.3),M('#3a2416',.35),0,.76,0,w);for(const s of[-1,1])mesh(box(.08,.72,1.1),M('#c9a15a',.3,.8),s*1.5,.37,0,w);
       mesh(box(1,.56,.04),frameM,0,1.15,-.4,w);mesh(box(.94,.5,.01),screenM,0,1.15,-.378,w,false);seat(w,0,.85,0,'type');
       for(const s of[-1,1])chair(g,s*.8,1.4,Math.PI);
       mesh(box(3,.4,.8),M('#7a4a2e',.6),RW/2-2,.22,RD/2-1.2,g);
     }else{
-      const spots=[[-2.1,-1.5],[2.1,-1.5],[-2.1,1.4],[2.1,1.4]];
-      const n=i===0?2:2+(i%3);
-      spots.forEach(([dx,dz],k)=>station(dx,dz,k<n));
+      furnish(d.id,g,{seat,station,stand,face});
     }
     plant(g,-RW/2+.6,-RD/2+.6,1.1);plant(g,RW/2-.6,RD/2-.7,.9);
     // pendants hang over the aisle, not over anyone's head
-    for(const[lx,lz]of d.kind==='chairman'?[[-2.6,-.6],[2.6,-.6]]:[[0,-1.9],[0,1.1]]){mesh(cyl(.005,.005,.8,4),frameM,lx,3.0,lz,g,false);mesh(cyl(.12,.42,.22,24),M('#c9a15a',.25,.9,{emissive:'#ffcf7a',emissiveIntensity:.35}),lx,2.55,lz,g,false)}
-    if(!d.shared&&i%2===0||d.kind==='ops'){const p=newPerson(i,'idle',{mode:'stand'});p.root.position.set(RW/2-1.6,0,-.1);p.root.rotation.y=-Math.PI/2-.4;g.add(p.root);d.people.push(p)}
+    for(const[lx,lz]of d.kind==='director'?[[-2.6,-.6],[2.6,-.6]]:[[0,-1.9],[0,1.1]]){mesh(cyl(.005,.005,.8,4),frameM,lx,3.0,lz,g,false);mesh(cyl(.12,.42,.22,24),M('#c9a15a',.25,.9,{emissive:'#ffcf7a',emissiveIntensity:.35}),lx,2.55,lz,g,false)}
+    if(d.kind==='ops'){const p=newPerson(i,'idle',{mode:'stand'});p.root.position.set(RW/2-1.6,0,-.1);p.root.rotation.y=-Math.PI/2-.4;g.add(p.root);d.people.push(p)}
     rooms.push({g,carpet,lab,d});
   });
   const walkers=[];

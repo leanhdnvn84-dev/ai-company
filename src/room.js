@@ -16,7 +16,7 @@ export const ROOM_VIEWS={
 
 /**
  * Luxury interior for one department or shared space.
- * kind: 'dept' | 'chairman' | 'meeting' | 'ops'
+ * kind: 'dept' | 'director' | 'meeting' | 'ops'
  */
 export function createRoomScene(space,index,initialActivity={total:0,review:0},{kind='dept',tasks=[],renderer=null}={}){
   const scene=new THREE.Scene();
@@ -144,17 +144,42 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
     sofa(5.2,3.9,-Math.PI/2);coffeeTable(3.9,3.9,.45);
     loop=[[-4.2,-2.7],[3.6,-2.7],[3.6,2.4],[-4.2,2.4]];
   }else{
-    // dept, chairman and ops share the "focus desk" at (0,-3.3) used by the close-up preset
-    const main=workstation(0,-3.3,0,{dual:kind!=='chairman'});if(main.person)seated.push(main.person);
-    if(kind==='chairman')display(-3.6,2.2,-5.85,0,3,1.68);
+    // dept, director and ops share the "focus desk" at (0,-3.3) used by the close-up preset
+    const main=workstation(0,-3.3,0,{dual:kind!=='director'});if(main.person)seated.push(main.person);
+    if(kind==='director')display(-3.6,2.2,-5.85,0,3,1.68);
     else for(const dx of [-4.6,4.6]){const ws=workstation(dx,-3.2,0);if(ws.person)seated.push(ws.person)}
     if(kind==='ops'){for(let r=0;r<2;r++)for(let c=0;c<3;c++)display(-7.7,1.5+r*1.5,-3.4+c*2.75,Math.PI/2,2.6,1.4)}
-    else if(kind!=='chairman')display(-7.7,2.2,-1.4,Math.PI/2,3,1.68);
+    else if(kind!=='director')display(-7.7,2.2,-1.4,Math.PI/2,3,1.68);
     pendant(0,-3.1);pendant(-4.6,-3);pendant(4.6,-3);
     sofa(4.4,4.4,Math.PI);sofa(2.6,2.9,Math.PI/2,1.05);sofa(6.2,2.9,-Math.PI/2,1.05);coffeeTable(4.4,2.9);floorLamp(6.9,4.8);
-    cyl(.75,.75,.05,M.marbleDark,-4.4,.76,2.9,scene,40);cyl(.08,.1,.74,M.brass,-4.4,.37,2.9,scene,12);cyl(.4,.4,.03,M.brass,-4.4,.02,2.9,scene,24);
-    for(let k=0;k<4;k++){const a=k*Math.PI/2;chair(-4.4+Math.sin(a)*1.15,2.9+Math.cos(a)*1.15,a,M.fabric)}
+    if(kind!=='dept'||!signature(space.id)){
+      cyl(.75,.75,.05,M.marbleDark,-4.4,.76,2.9,scene,40);cyl(.08,.1,.74,M.brass,-4.4,.37,2.9,scene,12);cyl(.4,.4,.03,M.brass,-4.4,.02,2.9,scene,24);
+      for(let k=0;k<4;k++){const a=k*Math.PI/2;chair(-4.4+Math.sin(a)*1.15,2.9+Math.cos(a)*1.15,a,M.fabric)}
+    }
     pendant(-4.4,2.9,2.9,false);
+  }
+  // Each department's signature zone (left-front corner, around x=-4.4,z=2.9) so rooms read differently.
+  function signature(id){
+    const mat=(c,r=.5,m=0,e)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...(e?{emissive:e,emissiveIntensity:1}:{})});
+    const X=-4.4,Z=2.9;
+    const crates=(x,y,z,n,cols)=>{for(let k=0;k<n;k++)box(.42,.32,.38,mat(cols[k%cols.length],.8),x+k*.46,y+.16,z)};
+    switch(id){
+    case 'd1':box(2.6,.06,1.1,M.walnutDark,X,.75,Z);for(const s of[-1,1])box(.08,.72,.9,M.brass,X+s*1.2,.36,Z);for(const s of[-1,1])chair(X+s*.7,Z+1,Math.PI,M.leather);return true;
+    case 'd2':box(2.4,.95,.9,M.cream,X,.47,Z);box(2.4,.05,.9,M.glass,X,.97,Z);for(const dx of[-.8,0,.8]){box(.4,.02,.28,M.black,X+dx,1.0,Z);box(.4,.26,.015,mat('#0d1824',.3,0,'#6fa8dc'),X+dx,1.13,Z-.13)}return true;
+    case 'd3':for(const s of[-1,1])sofa(X+s*1.1,Z,s<0?Math.PI/2:-Math.PI/2,.9);coffeeTable(X,Z,.5);return true;
+    case 'd4':for(const dx of[-.9,0,.9]){box(.75,2.1,.85,mat('#15191f',.4,.5),X+dx,1.05,Z);for(let k=0;k<10;k++)box(.5,.02,.01,mat('#4fd1c5',.3,0,k%3?'#4fd1c5':'#7cc47f'),X+dx,.25+k*.18,Z+.43)}return true;
+    case 'd5':box(2.6,.06,.9,mat('#3b6e58',.6),X,.88,Z);for(const s of[-1,1])box(.06,.85,.8,M.chrome,X+s*1.2,.43,Z);for(const dx of[-.8,0,.8]){box(.36,.02,.25,M.black,X+dx,.92,Z);box(.36,.24,.01,mat('#0d1824',.3,0,'#e88a5a'),X+dx,1.04,Z-.12)}return true;
+    case 'd6':{const ring=new THREE.Mesh(new THREE.TorusGeometry(.4,.035,10,40),mat('#ffffff',.2,0,'#fff6e0'));ring.position.set(X,1.55,Z);scene.add(ring);cyl(.02,.02,1.5,M.black,X,.75,Z);
+      for(const[dx,c]of[[-1.2,'#e07a9a'],[1.1,'#f2c14e']]){const b=sph(.45,mat(c,.9),X+dx,.32,Z+.4);b.scale.set(1.1,.7,1.1)}return true}
+    case 'd7':for(const dx of[-.9,.9]){box(1.2,.05,.6,M.cream,X+dx,.74,Z);box(.05,.55,.6,mat('#7a8796',.8),X+dx+.6,1.0,Z);chair(X+dx,Z+.7,Math.PI,M.fabric)}return true;
+    case 'd8':for(const y of[.1,.9,1.7]){box(2.6,.06,.8,mat('#d0c6b4',.7),X,y,Z);crates(X-1.05,y+.03,Z,5,['#b58a5a','#c9a06a','#a37b4c'])}for(const s of[-1,1])box(.08,2.2,.8,mat('#e88a5a',.5,.4),X+s*1.3,1.1,Z);return true;
+    case 'd9':for(const dx of[-.7,0,.7])for(let y=0;y<4;y++)box(.6,.34,.6,mat('#8b929c',.35,.6),X+dx,.18+y*.36,Z);return true;
+    case 'd10':display(X-.2,1.6,Z+1.1,Math.PI,2.4,1.3);for(const dx of[-.8,.8])chair(X+dx,Z-.4,0,M.fabric);return true;
+    case 'd11':for(const[dx,c]of[[-.9,'#c0392b'],[0,'#f2c14e'],[.9,'#c0392b']]){cyl(.005,.005,.8,M.black,X+dx,2.6,Z);const l=sph(.24,mat(c,.6,0,c),X+dx,2.05,Z);l.scale.set(1,1.3,1)}
+      box(1.2,.06,.8,M.walnut,X,.45,Z);for(const s of[-1,1])chair(X+s*.9,Z,s<0?Math.PI/2:-Math.PI/2,mat('#6a3d76',.8));return true;
+    case 'd12':for(let r=0;r<2;r++)for(let c=0;c<3;c++)display(X-1+c*1,1.4+r*.62,Z+1.2,Math.PI,.95,.55);box(2.8,.08,.8,M.black,X,.78,Z);return true;
+    }
+    return false;
   }
   // people walking: one around the centre aisle, one along the window
   [loop,[[-6.2,-5.1],[6.2,-5.1],[6.2,-4.6],[-6.2,-4.6]]].forEach((points,k)=>{const p=createPerson(index*3+k+11,1);scene.add(p.root);walkers.push(createWalker(p,points,{speed:.55+k*.1,offset:k*.37}))});
@@ -166,12 +191,14 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   const setView=name=>{const v=ROOM_VIEWS[name]||ROOM_VIEWS.room;goal.target.set(...v.target);goal.distance=v.distance;goal.yaw=v.yaw;goal.pitch=v.pitch;current=name};
   setView('room');view.target.copy(goal.target);Object.assign(view,{distance:goal.distance,yaw:goal.yaw,pitch:goal.pitch});
   const place=()=>{const cp=Math.cos(view.pitch);camera.position.set(view.target.x+Math.sin(view.yaw)*cp*view.distance,view.target.y+Math.sin(view.pitch)*view.distance,view.target.z+Math.cos(view.yaw)*cp*view.distance);camera.lookAt(view.target)};place();
-  const ray=new THREE.Raycaster();
+  const ray=new THREE.Raycaster(),headPos=new THREE.Vector3();
   let lastT=0;
   const update=t=>{
     const dt=Math.min(.25,Math.max(0,t-lastT));lastT=t;const k=1-Math.exp(-dt*4.5);view.target.lerp(goal.target,k);view.distance+=(goal.distance-view.distance)*k;view.pitch+=(goal.pitch-view.pitch)*k;view.yaw+=(goal.yaw-view.yaw)*k;place();
     for(const w of walls){const c=w.axis==='x'?camera.position.x:camera.position.z;w.g.visible=w.sign>0?c<w.edge-.15:c>w.edge+.15}
-    seated.forEach((p,i)=>p.type(t+i*.7,(activity.active||activity.total)?1:.35));
+    seated.forEach((p,i)=>{p.type(t+i*.7,(activity.active||activity.total)?1:.35);
+      // hide a figure the close-up camera would pass through (over-the-shoulder desk view)
+      p.root.getWorldPosition(headPos);headPos.y+=1.15;p.root.visible=camera.position.distanceTo(headPos)>.75});
     walkers.forEach(w=>w.update(t));
     standers.forEach(p=>(activity.review?p.gesture(t):p.idle(t)));
     const tick=Math.floor(t*2);if(tick!==screenTick){screenTick=tick;drawScreens(t)}
