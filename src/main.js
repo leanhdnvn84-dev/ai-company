@@ -4,7 +4,7 @@ import {departments,sharedSpaces,findSpace,tasksForSpace,loadState,saveState,cre
 import {officeTotals,summarizeDepartments,countTasks} from './office-state.js';
 
 const app=document.querySelector('#app');
-let state=loadState(),user=null,selected='d1',mode='3d',tab='tasks',online=false,office=null,taskSearch='',taskStatus='all',cardCollapsed=matchMedia('(max-width:980px)').matches;
+let state=loadState(),user=null,setupRequired=false,selected='d1',mode='3d',tab='tasks',online=false,office=null,taskSearch='',taskStatus='all',cardCollapsed=matchMedia('(max-width:980px)').matches;
 const tabs=[['tasks','Công việc','✓'],['projects','Dự án','◆'],['employees','Nhân viên','☺'],['documents','Tài liệu','▤'],['events','Lịch','◷'],['budget','Ngân sách','₫'],['users','Người dùng','⚿'],['aiusage','Hạn mức AI','◎'],['audit','Nhật ký','≡']];
 const STATUS={pending:'Chờ xử lý',active:'Đang làm',review:'Chờ kiểm tra',completed:'Hoàn thành'};
 const REVIEW={required:'Cần duyệt',approved:'Đã duyệt'};
@@ -19,7 +19,7 @@ const money=(n,c='VND')=>Number(n||0).toLocaleString('vi-VN')+' '+(c||'VND');
 const statusKey=s=>STATUS[s]?s:'pending';
 const dept=id=>findSpace(id)?.name||id||'—';
 async function api(path,options={}){const r=await fetch('/api/'+path,{credentials:'same-origin',headers:{'content-type':'application/json'},...options});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Yêu cầu thất bại');return d}
-async function detect(){try{const h=await api('health');online=h.ok;user=await api('me').catch(()=>null)}catch{online=false;user=null}render();if(user)await refresh().catch(e=>toast(e.message))}
+async function detect(){try{const h=await api('health');online=h.ok;setupRequired=!!h.setup_required;user=await api('me').catch(()=>null)}catch{online=false;user=null}render();if(user)await refresh().catch(e=>toast(e.message))}
 
 function frame(){return `<header class="top"><div class="brand"><div class="logo">◈</div><div><h1>AI COMPANY <span>3D</span></h1><small>TRUNG TÂM ĐIỀU HÀNH</small></div></div>
 <div class="kpis"><div class="kpi"><b id="stat-tasks">0</b><small>Công việc</small></div><div class="kpi active"><b id="stat-active">0</b><small>Đang làm</small></div><div class="kpi review"><b id="stat-review">0</b><small>Chờ kiểm tra</small></div><div class="kpi"><b id="stat-projects">0</b><small>Dự án</small></div></div>
@@ -43,7 +43,7 @@ function render(){
   document.querySelector('#close-editor').onclick=closeEditor;document.querySelector('#cancel-editor').onclick=closeEditor;
   if(mode==='3d'){try{office=mountOffice(document.querySelector('#office'),id=>selectSpace(id,false),state.tasks)}catch(e){mode='2d';render();return}}
   else{document.querySelector('#office').hidden=true;renderFloorplan()}
-  selectSpace(selected,false);renderData();if(online&&!user)loginDialog();
+  selectSpace(selected,false);renderData();if(online&&!user)(setupRequired?setupDialog:loginDialog)();
 }
 function renderFloorplan(){const plan=document.querySelector('#floorplan');plan.classList.add('visible');const summary=summarizeDepartments(state.tasks,departments);plan.innerHTML=[...sharedSpaces,...departments].map(s=>{const c=summary[s.id]||countTasks(tasksForSpace(s.id,state.tasks));return `<button data-space="${s.id}" class="${s.kind?'shared':''} ${s.id===selected?'active':''}"><span class="eyebrow">${esc(s.role)}</span><b>${esc(s.name)}</b><small>${c.total} việc · ${c.active} đang làm · ${c.review} chờ kiểm tra</small></button>`}).join('');plan.querySelectorAll('[data-space]').forEach(b=>b.onclick=()=>selectSpace(b.dataset.space))}
 // Which department a quick task from this space goes to (shared meeting/ops rooms have none).
@@ -161,6 +161,7 @@ async function saveEditor(data,row){
 }
 
 // ---------- accounts ----------
+function setupDialog(){useEditor('Khởi tạo chủ sở hữu','<p class="model-note">Hệ thống chưa có tài khoản. Nhập mã khởi tạo (ADMIN_BOOTSTRAP_TOKEN) để tạo chủ sở hữu đầu tiên. Bước này chỉ làm được một lần.</p><label>Mã khởi tạo<input name="token" type="password" autocomplete="off" required></label><label>Tên hiển thị<input name="name" type="text" value="Chủ sở hữu" required></label><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Mật khẩu (ít nhất 12 ký tự)<input name="password" type="password" minlength="12" autocomplete="new-password" required></label>','Tạo tài khoản',async data=>{await api('bootstrap',{method:'POST',body:JSON.stringify(data)});setupRequired=false;const response=await api('login',{method:'POST',body:JSON.stringify({email:data.email,password:data.password})});user=response.user;closeEditor();render();await refresh();toast('Đã tạo chủ sở hữu và đăng nhập')})}
 function loginDialog(){useEditor('Đăng nhập','<label>Email<input name="email" type="email" autocomplete="username" required></label><label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label><button type="button" class="link" id="recover-owner">Khôi phục chủ sở hữu</button>','Đăng nhập',async data=>{const response=await api('login',{method:'POST',body:JSON.stringify(data)});user=response.user;closeEditor();render();await refresh();toast('Đã đăng nhập')});document.querySelector('#recover-owner').onclick=recoverOwnerDialog}
 function passwordDialog(){useEditor('Đổi mật khẩu','<label>Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" required></label><label>Mật khẩu mới (ít nhất 12 ký tự)<input name="newPassword" type="password" minlength="12" autocomplete="new-password" required></label>','Đổi mật khẩu',async data=>{await api('me/password',{method:'POST',body:JSON.stringify(data)});closeEditor();toast('Đã đổi mật khẩu. Các phiên đăng nhập khác đã hết hiệu lực.')})}
 function resetPasswordDialog(target){useEditor('Đặt lại mật khẩu · '+target.email,'<p class="model-note">Mọi phiên đăng nhập của người này sẽ hết hiệu lực. Gửi mật khẩu mới cho họ qua kênh riêng.</p><label>Mật khẩu mới (ít nhất 12 ký tự)<input name="newPassword" type="password" minlength="12" autocomplete="new-password" required></label>','Đặt lại',async data=>{await api('users/'+encodeURIComponent(target.id)+'/password',{method:'POST',body:JSON.stringify(data)});closeEditor();toast('Đã đặt lại mật khẩu')})}
