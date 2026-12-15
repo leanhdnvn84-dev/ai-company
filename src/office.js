@@ -4,7 +4,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {departments,sharedSpaces,findSpace,tasksForSpace} from './model.js';
 import {summarizeDepartments,countTasks} from './office-state.js';
 import {createRoomScene,ROOM_VIEWS} from './room.js';
-import {laptop,tower,monitor as pcMonitor,printer,boxShelfRow,solderStation,magnifier,partsBin,cardTerminal,SCREEN_COLORS} from './techprops.js';
+import {laptop,tower,monitor as pcMonitor,printer,boxShelfRow,solderStation,magnifier,partsBin,cardTerminal,SCREEN_COLORS,rackBay,palletStack,pallet,palletJack,scannerGun,labelSign} from './techprops.js';
 import {buildHuman,material as humanMat} from './human.js';
 import {makeFX,highQualityDefault,setQualityPref} from './render-fx.js';
 import {marbleTexture,woodTexture} from './textures.js';
@@ -190,10 +190,16 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     case 'd7':{ // customer care call centre: two rows of headset desks with dividers
       for(const z of[-1.6,1.1])for(const x of[-3,-1,1,3]){station(x,z,true,Math.PI,{headset:true});B(.05,.5,.8,'#7a8796',x+1,1.0,z-.3,.8)}
       scr(2.4,.8,0,1.6,-3.3,0,'#e07a9a');break}
-    case 'd8':{ // purchasing & logistics: pallet racking with cartons, packing table
-      for(const x of[-3,-1]){for(const s of[-1,1])B(.08,2.4,.9,'#e88a5a',x+s*.9,1.2,-2.8,.5,.4);for(const y of[.15,.95,1.75]){B(1.9,.06,.9,'#d0c6b4',x,y,-2.8,.7);put(boxShelfRow(1.8,Math.round(x*3+y*10+20)),x-.9,y+.03,-2.75)}}
-      B(2,.06,.9,'#c8b89c',1.8,.85,-.2,.6);put(boxShelfRow(1.2,7),1.1,.88,-.25);put(laptop({open:true,screen:'#e88a5a'}),2.6,.88,-.2);stand(1.8,.55,Math.PI,'stand');
-      B(1.2,.14,.9,'#9a7a4e',-2,.07,1.6,.8);boxes(-2.5,.14,1.6,3,['#b58a5a','#a37b4c']);station(3,1.6,true);break}
+    case 'd8':{ // IT equipment warehouse: labelled racking bays, pallets of monitors / PC cases / printers, pick-pack-scan station
+      [['LAPTOP','#1e4555'],['MÀN HÌNH','#2b5fa8'],['LINH KIỆN','#6a3d76'],['MÁY IN','#3b6e58']].forEach(([t,c],k)=>put(rackBay({width:1.85,seed:k+2,label:t,labelColor:c}),-3.3+k*1.95,0,-2.95));
+      put(palletStack({cols:3,rows:2,levels:3,w:.38,h:.28,d:.36,color:'#2b2c31',stripe:'#4fa8e0'}),-3.2,0,-.9);
+      put(palletStack({cols:2,rows:2,levels:2,w:.55,h:.42,d:.36,color:'#f2f0ea',stripe:'#7f9cf5'}),-1.7,0,-.9);
+      put(palletStack({cols:3,rows:2,levels:2,w:.36,h:.48,d:.38,color:'#22352f',stripe:'#7cc47f'}),-3.2,0,.6);
+      put(pallet(),-1.7,0,.6);put(palletJack(),-1.7,0,1.55,Math.PI);
+      B(2.2,.06,.8,'#c8b89c',2.6,.85,-.4,.6);for(const s of[-1,1])B(.06,.82,.7,'#9aa3b5',2.6+s*1,.41,-.4,.3,.8);
+      put(laptop({screen:'#4fd1c5'}),2,.88,-.45);put(scannerGun(),2.5,.88,-.3);put(printer(),3.2,.88,-.5);put(boxShelfRow(.9,11),2.2,.88,-.1);
+      put(labelSign('ĐÓNG GÓI · XUẤT KHO',{bg:'#c0392b',w:1.4,h:.22}),2.6,1.75,-.85);
+      stand(-2.4,-1.95,Math.PI,'stand');stand(2.6,.25,Math.PI,'stand');stand(-.6,1.2,-Math.PI/2,'stand');station(3,1.9,true);break}
     case 'd9':{ // finance: paired desks, file cabinets, safe
       station(-2.2,-1.4,true);station(0,-1.4,true);station(-2.2,1.5,true);
       for(const x of[2.4,3,3.6])for(let y=0;y<4;y++)B(.55,.32,.6,'#8b929c',x,.18+y*.34,-3,.35,.6);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createPerson,createWalker} from './people.js';
-import {laptop,tower,monitor as pcMonitor,solderStation,magnifier,partsBin,boxShelfRow,printer,SCREEN_COLORS} from './techprops.js';
+import {laptop,tower,monitor as pcMonitor,solderStation,magnifier,partsBin,boxShelfRow,printer,SCREEN_COLORS,rackBay,palletStack,palletJack} from './techprops.js';
 import {marbleTexture,woodTexture,rugTexture,skyTexture,artTexture,keyboardTexture,cityTexture} from './textures.js';
 
 const STATUS={pending:['Chờ xử lý','#8fb4e0'],active:['Đang làm','#56eee5'],review:['Chờ kiểm tra','#e8b875'],completed:['Hoàn thành','#8fd19e']};
@@ -143,14 +143,15 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   plant(-7.2,-5.2,1.15);plant(7.2,-5.2,1.05);plant(7.2,5.2,.85);
   art(-7.78,2.3,2.4,Math.PI/2,index+1);
   // computer showroom and repair workshop: product / parts shelving instead of books, plus a centre island
-  const shop=space.id==='d2',repair=space.id==='d5';
+  const shop=space.id==='d2'||space.id==='d8',repair=space.id==='d5',ware=space.id==='d8';
   const putT=(o,x,y,z,ry=0,parent=scene)=>{o.position.set(x,y,z);o.rotation.y=ry;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});parent.add(o);return o};
   if(shop||repair){const g=group(7.62,0,0,-Math.PI/2);box(3.2,2.6,.42,M.walnutDark,0,1.3,0,g);
     for(let k=0;k<5;k++){const y=.18+k*.52;box(3.1,.03,.38,M.brass,0,y,.02,g);
       if(shop)putT(boxShelfRow(3,k+3),-1.5,y+.015,.06,0,g);else for(let b=0;b<9;b++)putT(partsBin(['#e88a5a','#f2c14e','#6fa8dc','#7cc47f'][(b+k)%4]),-1.35+b*.34,y+.015,.04,0,g)}
-    const c=group(0,0,0);rbox(2.4,.9,1,.06,M.marbleDark,0,.45,0,c);box(2.5,.04,1.1,shop?M.glass:mat2('#3b6e58'),0,.92,0,c);
+    if(ware){putT(palletStack({cols:3,rows:2,levels:3,w:.38,h:.28,d:.36}),-.8,0,0);putT(palletStack({cols:2,rows:2,levels:2,w:.55,h:.42,d:.36,color:'#f2f0ea',stripe:'#7f9cf5'}),.8,0,0);putT(palletJack(),.8,0,1.05,Math.PI)}
+    else{const c=group(0,0,0);rbox(2.4,.9,1,.06,M.marbleDark,0,.45,0,c);box(2.5,.04,1.1,shop?M.glass:mat2('#3b6e58'),0,.92,0,c);
     if(shop){for(let k=0;k<3;k++)putT(laptop({screen:SCREEN_COLORS[k]}),-.75+k*.75,.94,.12,0,c);putT(pcMonitor({screen:'#7f9cf5'}),-.4,.94,-.3,0,c);putT(printer(),.6,.94,-.28,0,c)}
-    else{putT(tower({open:true,rgb:'#4fd1c5'}),-.6,.94,0,-Math.PI/2,c);putT(tower({open:true,rgb:'#c98bd6'}),.1,.94,0,-Math.PI/2,c);putT(laptop({back:true,open:false}),.75,.94,.15,0,c);putT(magnifier(),.75,.94,-.3,0,c)}
+    else{putT(tower({open:true,rgb:'#4fd1c5'}),-.6,.94,0,-Math.PI/2,c);putT(tower({open:true,rgb:'#c98bd6'}),.1,.94,0,-Math.PI/2,c);putT(laptop({back:true,open:false}),.75,.94,.15,0,c);putT(magnifier(),.75,.94,-.3,0,c)}}
   }else bookshelf(7.62,0,-Math.PI/2);
   let loop=[[-2.4,-1.2],[2.4,-1.2],[2.4,1.1],[-2.4,1.1]];
   if(kind==='meeting'){
@@ -197,7 +198,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
     case 'd6':{const ring=new THREE.Mesh(new THREE.TorusGeometry(.4,.035,10,40),mat('#ffffff',.2,0,'#fff6e0'));ring.position.set(X,1.55,Z);scene.add(ring);cyl(.02,.02,1.5,M.black,X,.75,Z);
       for(const[dx,c]of[[-1.2,'#e07a9a'],[1.1,'#f2c14e']]){const b=sph(.45,mat(c,.9),X+dx,.32,Z+.4);b.scale.set(1.1,.7,1.1)}return true}
     case 'd7':for(const dx of[-.9,.9]){box(1.2,.05,.6,M.cream,X+dx,.74,Z);box(.05,.55,.6,mat('#7a8796',.8),X+dx+.6,1.0,Z);chair(X+dx,Z+.7,Math.PI,M.fabric)}return true;
-    case 'd8':for(const y of[.1,.9,1.7]){box(2.6,.06,.8,mat('#d0c6b4',.7),X,y,Z);place(boxShelfRow(2.4,Math.round(y*10)+5),X-1.2,y+.03,Z)}for(const s of[-1,1])box(.08,2.2,.8,mat('#e88a5a',.5,.4),X+s*1.3,1.1,Z);return true;
+    case 'd8':place(rackBay({width:2.6,seed:4,label:'KHO MÁY TÍNH · THIẾT BỊ TIN HỌC',labelColor:'#2b5fa8'}),X,0,Z);place(palletStack({cols:2,rows:2,levels:2,w:.5,h:.4,d:.36,color:'#f2f0ea',stripe:'#7f9cf5'}),X-2.1,0,Z,Math.PI/2);return true;
     case 'd9':for(const dx of[-.7,0,.7])for(let y=0;y<4;y++)box(.6,.34,.6,mat('#8b929c',.35,.6),X+dx,.18+y*.36,Z);return true;
     case 'd10':display(X-.2,1.6,Z+1.1,Math.PI,2.4,1.3);for(const dx of[-.8,.8])chair(X+dx,Z-.4,0,M.fabric);return true;
     case 'd11':for(const[dx,c]of[[-.9,'#c0392b'],[0,'#f2c14e'],[.9,'#c0392b']]){cyl(.005,.005,.8,M.black,X+dx,2.6,Z);const l=sph(.24,mat(c,.6,0,c),X+dx,2.05,Z);l.scale.set(1,1.3,1)}

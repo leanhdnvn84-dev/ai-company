@@ -82,3 +82,43 @@ export function boxShelfRow(length,seed=1){
     b.position.x=x+dims.w/2;x+=dims.w+.03;g.add(b)}
   return g;
 }
+
+// ---------- warehouse ----------
+// Wooden pallet, 1.2 x 0.8 m, 0.14 m high.
+export function pallet(){
+  const g=group(),wood=mat('#b08a5a',{rough:.85});
+  for(const z of[-.35,0,.35])part(g,1.2,.04,.1,wood,0,.02,z);
+  for(const x of[-.5,0,.5])part(g,.1,.06,.8,wood,x,.07,0);
+  for(let k=0;k<7;k++)part(g,.15,.02,.8,wood,-.525+k*.175,.13,0);return g;
+}
+// Pallet with a block of identical product boxes (cols across x, rows along z, levels high), shrink-wrapped look.
+export function palletStack({cols=3,rows=2,levels=3,w=.36,h=.3,d=.36,color='#2b2c31',stripe='#4fa8e0'}={}){
+  const g=pallet();
+  for(let l=0;l<levels;l++)for(let c=0;c<cols;c++)for(let r=0;r<rows;r++){const b=productBox({w,h,d,color,stripe});b.position.set((c-(cols-1)/2)*(w+.01),.14+l*(h+.005),(r-(rows-1)/2)*(d+.01));g.add(b)}
+  return g;
+}
+export function palletJack(){
+  const g=group(),red=mat('#c0392b',{rough:.4,metal:.3}),steel=mat('#2a2d33',{rough:.4,metal:.6});
+  for(const x of[-.2,.2])part(g,.16,.05,1.1,red,x,.05,.2);part(g,.56,.2,.2,red,0,.12,-.4);
+  part(g,.04,1,.04,steel,0,.6,-.45).rotation.x=-.25;part(g,.3,.04,.04,steel,0,1.08,-.58);return g;
+}
+// Text sign (aisle / bay label) drawn on a canvas.
+export function labelSign(text,{bg='#1e4555',fg='#ffffff',w=.9,h=.22}={}){
+  const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const x=c.getContext('2d');
+  x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
+  let fs=Math.round(c.height*.62);x.font=`700 ${fs}px "Be Vietnam Pro",Inter,system-ui,sans-serif`;while(x.measureText(text).width>c.width*.9&&fs>10){fs-=2;x.font=`700 ${fs}px "Be Vietnam Pro",Inter,system-ui,sans-serif`}
+  x.fillText(text,c.width/2,c.height/2+2);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+  const g=group();g.add(new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,toneMapped:false})));return g;
+}
+// Selective pallet racking bay: orange uprights, blue beams, product boxes on every level, label on top.
+export function rackBay({width=1.9,depth=.85,levels=[.12,.7,1.28,1.86],seed=1,label=null,labelColor='#1e4555'}={}){
+  const g=group(),up=mat('#e8742c',{rough:.5,metal:.3}),beam=mat('#2b5fa8',{rough:.45,metal:.4}),deck=mat('#9aa3ad',{rough:.6,metal:.5});
+  for(const x of[-width/2,width/2])for(const z of[-depth/2+.04,depth/2-.04])part(g,.07,levels[levels.length-1]+.5,.07,up,x,(levels[levels.length-1]+.5)/2,z);
+  levels.forEach((y,k)=>{for(const z of[-depth/2+.04,depth/2-.04])part(g,width,.08,.05,beam,0,y,z);part(g,width-.05,.02,depth-.1,deck,0,y+.03,0,false);
+    const row=boxShelfRow(width-.12,seed*7+k);row.position.set(-width/2+.06,y+.04,0);g.add(row)});
+  if(label){const s=labelSign(label,{bg:labelColor,w:Math.min(width-.1,1.1),h:.24});s.position.set(0,levels[levels.length-1]+.62,depth/2-.02);g.add(s)}
+  return g;
+}
+export function scannerGun(){
+  const g=group(),k=mat('#2a2d33',{rough:.4});part(g,.04,.12,.05,k,0,.06,0).rotation.x=.3;part(g,.05,.05,.14,k,0,.13,.04);part(g,.03,.02,.002,mat('#000',{glow:'#e8603c',k:1.2}),0,.13,.111,false);return g;
+}
