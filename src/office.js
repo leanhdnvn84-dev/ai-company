@@ -70,7 +70,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   // Swap a person's body for one of the given gender, keeping place, pose, name tag and click target.
   function rebody(P,f){if(P.f===f)return;const old=P.body;P.root.remove(old);
     const gone=new Set();old.traverse(m=>{if(m.isMesh)gone.add(m)});for(const arr of[hitMeshes,pickables])for(let k=arr.length-1;k>=0;k--)if(gone.has(arr[k]))arr.splice(k,1);
-    setBody(P,buildHuman({rnd,f}));if(P.hasHeadset)addHeadset(P);
+    setBody(P,buildHuman({rnd,f,...(P.look||{})}));if(P.hasHeadset)addHeadset(P);
     P.body.traverse(m=>{if(m.isMesh){m.userData.p=P;hitMeshes.push(m);pickables.push(m)}})}
   function person(o){
     // P.root is a wrapper so the body inside can be rebuilt (e.g. when an employee's gender is known)
@@ -82,9 +82,12 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     P.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:P.tt,depthTest:false,transparent:true}));P.tag.scale.set(1.15,.27,1);P.tag.renderOrder=10;P.tag.position.y=2.05;P.root.add(P.tag);
     tagDraw(P);allPeople.push(P);return P;
   }
+  // technical departments wear the teal work uniform; standing staff carry a tablet, walkers a toolbox
+  const TECH_DEPTS=new Set(['d4','d5','d12']);
   function newPerson(dept,status,extra){
-    const f=rnd()<.48;
-    return person(Object.assign({f,name:'',dept,status},extra));
+    const f=rnd()<.48,mode=extra?.mode;
+    const look=TECH_DEPTS.has(DEPTS[dept]?.id)?{uniform:'tech',tablet:mode==='stand',toolbox:mode==='walk'||(mode==='stand'&&rnd()<.5)}:undefined;
+    return person(Object.assign({f,name:'',dept,status,look},extra));
   }
 
   /* ---------- layout ---------- */

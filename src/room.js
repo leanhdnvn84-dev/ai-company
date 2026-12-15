@@ -21,7 +21,8 @@ export const ROOM_VIEWS={
 export function createRoomScene(space,index,initialActivity={total:0,review:0},{kind='dept',tasks=[],renderer=null,staff=[]}={}){
   // seated people take the gender of the department's employees, in order; extra seats stay random
   const genders=staff.map(e=>e.gender==='female'?true:e.gender==='male'?false:undefined);let gi=0;
-  const staffPerson=seed=>createPerson(seed,1,{f:genders[gi++]});
+  const tech=['d4','d5','d12'].includes(space.id);
+  const staffPerson=seed=>createPerson(seed,1,{f:genders[gi++],look:tech?{uniform:'tech'}:undefined});
   const scene=new THREE.Scene();
   const sky=skyTexture();scene.background=sky;
   let pmrem=null,envTexture=null;
@@ -186,7 +187,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   }
   // people walking: one around the centre aisle, one along the window
   [loop,[[-6.2,-5.1],[6.2,-5.1],[6.2,-4.6],[-6.2,-4.6]]].forEach((points,k)=>{const p=createPerson(index*3+k+11,1);scene.add(p.root);walkers.push(createWalker(p,points,{speed:.55+k*.1,offset:k*.37}))});
-  const presenter=createPerson(index+23,1);presenter.root.position.set(-6.5,0,kind==='meeting'?-4.2:-1.4);presenter.root.rotation.y=kind==='meeting'?-.3:-Math.PI/2+.5;scene.add(presenter.root);standers.push(presenter);
+  const presenter=createPerson(index+23,1,{look:tech?{uniform:'tech',tablet:true,toolbox:true}:undefined});presenter.root.position.set(-6.5,0,kind==='meeting'?-4.2:-1.4);presenter.root.rotation.y=kind==='meeting'?-.3:-Math.PI/2+.5;scene.add(presenter.root);standers.push(presenter);
 
   // ---------- camera ----------
   const view={target:new THREE.Vector3(),distance:15,yaw:.5,pitch:.5},goal={target:new THREE.Vector3(),distance:15,yaw:.5,pitch:.5};

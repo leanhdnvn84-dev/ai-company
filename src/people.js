@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import {buildHuman,poseSit,poseStand,blinkEyes} from './human.js';
 
 // Animated person for the room scenes, built on the shared human figure (human.js).
-// opts.f: true = woman, false = man, undefined = chosen from the seed
-export function createPerson(seed=0,scale=1,{f}={}){
+// opts.f: true = woman, false = man, undefined = chosen from the seed; opts.look: extra buildHuman options (e.g. uniform)
+export function createPerson(seed=0,scale=1,{f,look}={}){
   let st=seed*9301+49297;const rnd=()=>{st=(st*9301+49297)%233280;return st/233280};
-  const h=buildHuman({rnd,f});
+  const h=buildHuman({rnd,f,...(look||{})});
   const root=new THREE.Group();root.add(h.root);root.scale.setScalar(scale);
   const {hips,chest,head,sh:arms,el:elbows,hp:legs,kn:knees}=h;
   let blinkAt=2+(seed%5)*.7;
