@@ -2,6 +2,8 @@
   "name": "ai-company-3d",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
+  // keep variables set in the Cloudflare dashboard (e.g. *_MODEL, AI_* limits) on deploy
+  "keep_vars": true,
   "assets": {"directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"]},
   "d1_databases": [{"binding": "DB", "database_name": "company_db", "database_id": "ae671b74-abb3-46df-8575-24cabdb0cbab"}]
 }
