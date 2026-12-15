@@ -1,0 +1,22 @@
+{
+  "name": "ai-company-3d-v3",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "bundle:worker": "npm run build && node scripts/bundle-worker.mjs",
+    "test": "node --test tests/*.test.js",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "three": "^0.181.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2",
+    "vite": "^7.2.0",
+    "vite-plugin-pwa": "^2.0.0",
+    "wrangler": "^4.50.0"
+  }
+}
