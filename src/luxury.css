@@ -141,3 +141,9 @@ dialog::backdrop{backdrop-filter:blur(5px);background:#030a16ca}
   .data-tools{padding:0 14px 14px;flex-wrap:wrap}
   .data-tools input,.data-tools select{width:100%;min-width:0}
 }
+
+/* AI quota summary and secondary link-style button */
+.quota{display:flex;gap:12px;flex-wrap:wrap}
+.quota span{padding:8px 12px;border:1px solid rgba(214,185,126,.35);border-radius:10px;font-size:13px}
+.quota b{color:#d6b97e;margin-right:4px}
+button.link{margin-top:8px;border:0;background:none;text-decoration:underline;padding:4px 0;font-size:13px}
