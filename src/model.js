@@ -51,24 +51,3 @@ export function tasksForSpace(id,tasks){
   if(space.tasksFrom==='review')return rows.filter(t=>t.status==='review');
   return rows.filter(t=>t.department===space.tasksFrom);
 }
-// Tòa nhà 52 Nguyễn Văn Linh, Đà Nẵng: 17 tầng (nguồn: tin tuyển dụng Phi Long trên LinkedIn).
-// Phân bổ phòng ban theo tầng dưới đây là GIẢ ĐỊNH để minh họa, không phải sơ đồ thực tế — sửa tại đây.
-export const buildingFloors=[
-  {label:'Tầng 1 · Sảnh lễ tân & Showroom',space:'d2'},
-  {label:'Tầng 2 · Showroom phụ kiện',space:'d2'},
-  {label:'Tầng 3 · Kỹ thuật & Bảo hành',space:'d5'},
-  {label:'Tầng 4 · Chăm sóc khách hàng',space:'d7'},
-  {label:'Tầng 5 · Mua hàng & Kho vận',space:'d8'},
-  {label:'Tầng 6 · Khách hàng doanh nghiệp',space:'d3'},
-  {label:'Tầng 7 · Giải pháp & Thi công CNTT',space:'d4'},
-  {label:'Tầng 8 · Marketing & TMĐT',space:'d6'},
-  {label:'Tầng 9 · Kế toán – Tài chính',space:'d9'},
-  {label:'Tầng 10 · Nhân sự – Đào tạo',space:'d10'},
-  {label:'Tầng 11 · Quản lý tòa nhà',space:'d12'},
-  {label:'Tầng 12 · Sân vườn & hồ bơi',space:null},
-  {label:'Tầng 13 · Phòng họp',space:'a2'},
-  {label:'Tầng 14 · Trung tâm điều hành',space:'a3'},
-  {label:'Tầng 15 · Ban Giám đốc',space:'d1'},
-  {label:'Tầng 16 · Phòng Chủ tịch',space:'a1'},
-  {label:'Tầng 17 · Sân thượng',space:null}
-];

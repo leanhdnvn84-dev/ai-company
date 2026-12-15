@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {departments,sharedSpaces,findSpace,tasksForSpace,buildingFloors} from './model.js';
-import {createBuildingScene} from './building.js';
+import {departments,sharedSpaces,findSpace,tasksForSpace} from './model.js';
 import {summarizeDepartments,countTasks} from './office-state.js';
 import {createRoomScene,ROOM_VIEWS} from './room.js';
 
@@ -241,15 +240,13 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   const zoomBtns='<span class="office-zoom"><button type="button" data-zoom="-1" aria-label="Phóng to">+</button><button type="button" data-zoom="1" aria-label="Thu nhỏ">−</button></span>';
   function renderTools(){
     const t=(k,label,on)=>`<button type="button" data-toggle="${k}" class="office-chip ${on?'on':''}" aria-pressed="${on}">${label}</button>`;
-    const fl=detail?.kind==='building'?detail.selectedFloor:null;
     tools.innerHTML=detail
-      ?`<button type="button" data-act="back" class="office-chip back">← Văn phòng</button>${Object.entries(detail.views||ROOM_VIEWS).map(([id,v])=>`<button type="button" data-view="${id}" class="office-chip ${detail.view===id?'on':''}">${v.label}</button>`).join('')}${fl&&fl.space?`<button type="button" data-act="enter-floor" class="office-chip back">Vào ${esc(findSpace(fl.space)?.name||'')}</button>`:''}${zoomBtns}`
-      :`<button type="button" data-act="all" class="office-chip">Toàn cảnh</button><button type="button" data-act="building" class="office-chip">Tòa nhà</button>${t('sign','Biển tên phòng',showSign)}${t('name','Tên nhân viên',showName)}${t('night','Ban đêm',night)}${sel!=null?'<button type="button" data-act="luxury" class="office-chip back">Vào phòng sang trọng</button>':''}${zoomBtns}`;
+      ?`<button type="button" data-act="back" class="office-chip back">← Văn phòng</button>${Object.entries(ROOM_VIEWS).map(([id,v])=>`<button type="button" data-view="${id}" class="office-chip ${detail.view===id?'on':''}">${v.label}</button>`).join('')}${zoomBtns}`
+      :`<button type="button" data-act="all" class="office-chip">Toàn cảnh</button>${t('sign','Biển tên phòng',showSign)}${t('name','Tên nhân viên',showName)}${t('night','Ban đêm',night)}${sel!=null?'<button type="button" data-act="luxury" class="office-chip back">Vào phòng sang trọng</button>':''}${zoomBtns}`;
     legend.hidden=roomName.hidden=!!detail;roomName.hidden=!detail;list.hidden=!!detail;
-    if(detail?.kind==='building')roomName.innerHTML=fl?`<span>Tòa nhà Phi Long · phân tầng minh họa</span><b>${esc(fl.label)}</b>`:'<span>52 Nguyễn Văn Linh, Đà Nẵng</span><b>Tòa nhà Phi Long</b>';
   }
   tools.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.act==='all')overview();else if(b.dataset.act==='building')openBuilding();else if(b.dataset.act==='enter-floor'){const id=detail?.selectedFloor?.space;if(id)open(id)}else if(b.dataset.act==='back')closeDetail();else if(b.dataset.act==='luxury'&&sel!=null)openDetail(DEPTS[sel].id);
+    if(b.dataset.act==='all')overview();else if(b.dataset.act==='back')closeDetail();else if(b.dataset.act==='luxury'&&sel!=null)openDetail(DEPTS[sel].id);
     else if(b.dataset.toggle==='sign'){showSign=!showSign;rooms.forEach(r=>r.lab.visible=showSign)}
     else if(b.dataset.toggle==='name')showName=!showName;else if(b.dataset.toggle==='night')setNight(!night);
     else if(b.dataset.view&&detail)detail.setView(b.dataset.view);else if(b.dataset.zoom)zoomBy(+b.dataset.zoom);
@@ -270,9 +267,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     const act=departments.some(d=>d.id===id)?summarizeDepartments(currentTasks,departments)[id]:countTasks(tasksForSpace(id,currentTasks));
     detail=createRoomScene(space,i,act,{kind:space.kind||'dept',tasks:tasksForSpace(id,currentTasks),renderer:R});detail.resize(container.clientWidth,container.clientHeight);
     ctl.enabled=false;tip.hidden=true;roomName.innerHTML=`<span>${esc(space.role||'')}</span><b>${esc(space.name)}</b>`;renderTools();onSelect(id)}
-  function spaceCounts(){const sum=summarizeDepartments(currentTasks,departments),out={...sum};sharedSpaces.forEach(s=>{out[s.id]=countTasks(tasksForSpace(s.id,currentTasks))});return out}
-  function openBuilding(){detail?.dispose();detailId=null;sel=null;detail=createBuildingScene({renderer:R,floors:buildingFloors,counts:spaceCounts()});detail.resize(container.clientWidth,container.clientHeight);ctl.enabled=false;tip.hidden=true;renderList();renderTools()}
-  function closeDetail(){detail?.dispose();detail=null;detailId=null;tip.hidden=true;ctl.enabled=true;R.toneMappingExposure=night?.95:1.05;renderTools()}
+  function closeDetail(){detail?.dispose();detail=null;detailId=null;ctl.enabled=true;R.toneMappingExposure=night?.95:1.05;renderTools()}
   function open(id){const i=DEPTS.findIndex(d=>d.id===id);if(i>=0){if(detail)closeDetail();focusRoom(i)}else openDetail(id)}
 
   /* ---------- picking ---------- */
@@ -281,9 +276,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   const ndc=e=>{const b=cv.getBoundingClientRect();mp.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);return b};
   function hit(e){ndc(e);ray.setFromCamera(mp,cam);return ray.intersectObjects(pickables,false).find(h=>h.object.visible&&(!h.object.parent||h.object.parent.visible!==false))}
   cv.addEventListener('pointermove',e=>{
-    if(detail){if(down&&e.buttons){detail.orbit(e.clientX-down.x,e.clientY-down.y);down.x=e.clientX;down.y=e.clientY;down.moved=true}
-      else if(detail.hover&&e.pointerType==='mouse'){const b=ndc(e),f=detail.hover(mp.x,mp.y);tip.hidden=!f;cv.style.cursor=f?'pointer':'grab';if(f){tip.style.left=e.clientX-b.left+14+'px';tip.style.top=e.clientY-b.top+10+'px';tip.innerHTML=`<b>${esc(f.label)}</b><small>${f.space?esc(findSpace(f.space)?.name||'')+' · bấm để chọn tầng':'Khu tiện ích'}</small>`}}
-      return}
+    if(detail){if(down&&e.buttons){detail.orbit(e.clientX-down.x,e.clientY-down.y);down.x=e.clientX;down.y=e.clientY;down.moved=true}return}
     if(e.pointerType!=='mouse')return;
     const h=hit(e),b=cv.getBoundingClientRect();hoverP=h&&h.object.userData.p||null;
     const r=h?(h.object.userData.room??(hoverP?hoverP.dept:null)):null;
@@ -295,7 +288,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   cv.addEventListener('pointerup',e=>{const d=down;down=null;if(!d||Math.hypot(e.clientX-d.x0,e.clientY-d.y0)>6)return;
     if(detail){ndc(e);detail.focusAt(mp.x,mp.y);renderTools();return}
     const h=hit(e);if(!h)return;const r=h.object.userData.room??(h.object.userData.p&&h.object.userData.p.dept);if(r!=null)focusRoom(r)});
-  cv.addEventListener('dblclick',()=>{if(detail?.kind==='building'){const id=detail.selectedFloor?.space;if(id)open(id)}else if(detail){detail.setView('desk');renderTools()}else if(sel!=null)openDetail(DEPTS[sel].id)});
+  cv.addEventListener('dblclick',()=>{if(detail){detail.setView('desk');renderTools()}else if(sel!=null)openDetail(DEPTS[sel].id)});
   cv.addEventListener('wheel',e=>{if(detail){e.preventDefault();detail.zoom(Math.sign(e.deltaY)*.5);renderTools()}},{passive:false});
 
   /* ---------- animation ---------- */
@@ -350,7 +343,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
 
   const dispose=()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();detail?.dispose();ctl.dispose();
     const res=new Set();S.traverse(o=>{if(o.geometry)res.add(o.geometry);for(const m of [].concat(o.material||[])){res.add(m);if(m.map)res.add(m.map)}});res.forEach(r=>r.dispose());envTex.dispose();pm.dispose();R.dispose();container.replaceChildren()};
-  dispose.setActivity=(rows,staff)=>{currentTasks=rows||[];if(staff)currentStaff=staff;applyData(currentTasks,currentStaff);if(detail?.kind==='building')detail.setActivity(spaceCounts());else if(detail&&detailId){const act=departments.some(d=>d.id===detailId)?summarizeDepartments(currentTasks,departments)[detailId]:countTasks(tasksForSpace(detailId,currentTasks));detail.setActivity(act,tasksForSpace(detailId,currentTasks))}};
+  dispose.setActivity=(rows,staff)=>{currentTasks=rows||[];if(staff)currentStaff=staff;applyData(currentTasks,currentStaff);if(detail&&detailId){const act=departments.some(d=>d.id===detailId)?summarizeDepartments(currentTasks,departments)[detailId]:countTasks(tasksForSpace(detailId,currentTasks));detail.setActivity(act,tasksForSpace(detailId,currentTasks))}};
   dispose.open=open;dispose.close=()=>{if(detail)closeDetail();overview()};
   return dispose;
 }
