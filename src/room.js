@@ -112,7 +112,8 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
 
   // ---------- furniture ----------
   const plant=(x,z,s=1)=>{cyl(.28*s,.22*s,.6*s,M.brass,x,.3*s,z);for(let k=0;k<9;k++){const a=k*2.4,r=.18*s+(k%3)*.06*s;sph(.22*s,k%2?M.leaf:M.leafDark,x+Math.cos(a)*r,(.85+(k%4)*.22)*s,z+Math.sin(a)*r).scale.set(1,1.4,.7)}};
-  const chair=(x,z,ry,mat=M.leatherDark,parent=scene)=>{const g=group(x,0,z,ry,parent);rbox(.62,.12,.6,.08,mat,0,.5,0,g);rbox(.6,.7,.1,.05,mat,0,.92,.27,g);cyl(.04,.04,.42,M.chrome,0,.24,0,g,8);for(let k=0;k<5;k++){const a=k*Math.PI*2/5;box(.34,.03,.05,M.chrome,Math.cos(a)*.17,.04,Math.sin(a)*.17,g).rotation.y=-a}return g};
+  // a chair with rotation ry faces the same way as a person with rotation ry (backrest behind the sitter)
+  const chair=(x,z,ry,mat=M.leatherDark,parent=scene)=>{const g=group(x,0,z,ry,parent);rbox(.62,.12,.6,.08,mat,0,.5,0,g);rbox(.6,.7,.1,.05,mat,0,.92,-.27,g);cyl(.04,.04,.42,M.chrome,0,.24,0,g,8);for(let k=0;k<5;k++){const a=k*Math.PI*2/5;box(.34,.03,.05,M.chrome,Math.cos(a)*.17,.04,Math.sin(a)*.17,g).rotation.y=-a}return g};
   const monitor=(x,y,z,ry,w=.95,h=.56,parent=scene,mat=screenMat)=>{const g=group(x,y,z,ry,parent);box(w+.04,h+.04,.035,M.black,0,h/2+.16,0,g);add(new THREE.PlaneGeometry(w,h),mat,0,h/2+.16,.02,g,{cast:false});box(.05,.17,.05,M.chrome,0,.08,-.03,g);box(.28,.015,.18,M.chrome,0,0,-.02,g);return g};
   const workstation=(x,z,ry=0,{dual=true,seated=true}={})=>{
     const g=group(x,0,z,ry);
@@ -143,7 +144,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   if(kind==='meeting'){
     rbox(7,.08,2.2,.9,M.marbleDark,0,.78,-.2);for(const dx of [-2.4,0,2.4])box(.5,.74,.5,M.brass,dx,.37,-.2);
     const spots=[];for(const dx of [-2.7,-1.35,0,1.35,2.7])spots.push([dx,-1.75,0],[dx,1.35,Math.PI]);
-    spots.forEach(([dx,dz,ry],i)=>{chair(dx,dz,ry,M.leather);if(i%3!==2){const p=staffPerson(i+index);p.sit();p.root.position.set(dx,.06,dz);p.root.rotation.y=ry?0:Math.PI;scene.add(p.root);seated.push(p)}});
+    spots.forEach(([dx,dz,ry],i)=>{chair(dx,dz,ry,M.leather);if(i%3!==2){const p=staffPerson(i+index);p.sit();p.root.position.set(dx,.06,dz);p.root.rotation.y=ry;scene.add(p.root);seated.push(p)}});
     display(-3.2,2.3,-5.85,0,4.2,2.36);pendant(-2,-.2);pendant(2,-.2);
     sofa(5.2,3.9,-Math.PI/2);coffeeTable(3.9,3.9,.45);
     loop=[[-4.2,-2.7],[3.6,-2.7],[3.6,2.4],[-4.2,2.4]];
@@ -158,7 +159,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
     sofa(4.4,4.4,Math.PI);sofa(2.6,2.9,Math.PI/2,1.05);sofa(6.2,2.9,-Math.PI/2,1.05);coffeeTable(4.4,2.9);floorLamp(6.9,4.8);
     if(kind!=='dept'||!signature(space.id)){
       cyl(.75,.75,.05,M.marbleDark,-4.4,.76,2.9,scene,40);cyl(.08,.1,.74,M.brass,-4.4,.37,2.9,scene,12);cyl(.4,.4,.03,M.brass,-4.4,.02,2.9,scene,24);
-      for(let k=0;k<4;k++){const a=k*Math.PI/2;chair(-4.4+Math.sin(a)*1.15,2.9+Math.cos(a)*1.15,a,M.fabric)}
+      for(let k=0;k<4;k++){const a=k*Math.PI/2;chair(-4.4+Math.sin(a)*1.15,2.9+Math.cos(a)*1.15,a+Math.PI,M.fabric)}
     }
     pendant(-4.4,2.9,2.9,false);
   }
