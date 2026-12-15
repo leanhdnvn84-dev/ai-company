@@ -4,13 +4,16 @@ import {VitePWA} from 'vite-plugin-pwa';
 export default defineConfig({
   plugins:[VitePWA({
     manifest:false,
-    registerType:'prompt',
-    injectRegister:'auto',
+    registerType:'autoUpdate',
+    injectRegister:false,
     workbox:{
-      globPatterns:['**/*.{html,js,css,svg,webmanifest}'],
-      navigateFallback:'/index.html',
-      navigateFallbackDenylist:[/^\/api\//],
-      cleanupOutdatedCaches:true
+      // index.html is NOT precached: every reload asks the network first, so a new deploy shows at once.
+      globPatterns:['**/*.{js,css,svg,webmanifest}'],
+      navigateFallback:null,
+      runtimeCaching:[{urlPattern:({request})=>request.mode==='navigate',handler:'NetworkFirst',options:{cacheName:'pages',networkTimeoutSeconds:4,expiration:{maxEntries:4}}}],
+      cleanupOutdatedCaches:true,
+      skipWaiting:true,
+      clientsClaim:true
     }
   })]
 });
