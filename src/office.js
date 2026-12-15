@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {departments,findSpace,tasksForSpace} from './model.js';
+import {departments,sharedSpaces,findSpace,tasksForSpace} from './model.js';
 import {summarizeDepartments,countTasks} from './office-state.js';
 import {createRoomScene,ROOM_VIEWS} from './room.js';
 
@@ -11,7 +11,10 @@ import {createRoomScene,ROOM_VIEWS} from './room.js';
 // Counts and names come from the app's real tasks and employees, not random numbers.
 const FONT='"Be Vietnam Pro",Inter,system-ui,sans-serif';
 export const ROOM_COLORS=['#d4a853','#6fa8dc','#4fc3c8','#c98bd6','#e88a5a','#7cc47f','#f2c14e','#e07a9a','#5fb39a','#9aa3b5','#7f9cf5','#e56b6b'];
-const STAT={doing:['Đang làm','#4fd1c5'],review:['Chờ kiểm tra','#f0a33a'],todo:['Chờ xử lý','#7f9cf5'],idle:['Sẵn sàng','#8ea0b5']};
+const STAT={doing:['Đang làm','#4fd1c5'],review:['Chờ kiểm tra','#f0a33a'],todo:['Chờ xử lý','#7f9cf5'],idle:['Sẵn sàng','#8ea0b5'],walk:['Đang di chuyển','#8ea0b5']};
+const SHARED_COLORS=['#e3c27a','#b9a6e0','#4fd1c5'];
+// executive wing behind the 4×3 grid: Phòng Chủ tịch, Phòng họp, Trung tâm điều hành
+const SW=12,SZ=-20;
 const RW=9,RD=7,GAP=3,COLS=4;
 const roomPos=i=>({x:(i%COLS-1.5)*(RW+GAP),z:(Math.floor(i/COLS)-1)*(RD+GAP)});
 const rr=(x,a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
@@ -20,7 +23,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 export function mountOffice(container,onSelect,tasks=[],employees=[]){
   let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const pick=a=>a[Math.floor(rnd()*a.length)];
-  const DEPTS=departments.map((d,i)=>({...d,i,col:ROOM_COLORS[i%ROOM_COLORS.length],doing:0,review:0,todo:0,people:[]}));
+  const DEPTS=[...departments.map((d,i)=>({...d,i,kind:'dept',w:RW,...roomPos(i),col:ROOM_COLORS[i%ROOM_COLORS.length],doing:0,review:0,todo:0,people:[]})),
+    ...sharedSpaces.map((s,k)=>({...s,i:departments.length+k,shared:true,w:SW,x:(k-1)*(SW+GAP),z:SZ,col:SHARED_COLORS[k%3],doing:0,review:0,todo:0,people:[]}))];
 
   /* ---------- renderer / scene ---------- */
   const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -34,7 +38,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   // r155+ uses physical light units: demo intensities (legacy units) × π
   const hemi=new THREE.HemisphereLight(0xdfe8ff,0x3a2f25,0.55*Math.PI);S.add(hemi);
   const sun=new THREE.DirectionalLight(0xfff1dd,1.6*Math.PI);sun.position.set(-26,46,22);sun.castShadow=true;
-  sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-36,right:36,top:28,bottom:-28,near:5,far:120});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;S.add(sun);
+  sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-38,right:38,top:34,bottom:-34,near:5,far:130});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;S.add(sun);
 
   /* ---------- caches ---------- */
   const MC={};const M=(c,r=.6,m=0,extra)=>{const k=c+r+m+(extra?JSON.stringify(extra):'');return MC[k]||(MC[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},extra||{})))};
@@ -117,8 +121,8 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   const floorM=M('#cfc6b6',.5),woodM=M('#5d3a24',.5),deskM=M('#8a5a36',.42),frameM=M('#1b222d',.4,.6),
     glassM=new THREE.MeshPhysicalMaterial({color:0xcbe8ee,roughness:.05,transparent:true,opacity:.22,envMapIntensity:1.2,depthWrite:false}),
     screenM=M('#0d1824',.3,0,{emissive:'#3fa7d6',emissiveIntensity:.55}),chairM=M('#1c1f26',.6),metalM=M('#9aa2ad',.3,.8),potM=M('#d8d2c6',.6),leafM=M('#3f7d4a',.7);
-  mesh(box(54,.3,36),M('#141c27',.8),0,-.16,0,S);
-  mesh(box(52,.05,34),floorM,0,0,0,S,false);
+  mesh(box(54,.3,46),M('#141c27',.8),0,-.16,-5,S);
+  mesh(box(52,.05,44),floorM,0,0,-5,S,false);
   const rooms=[];
   function signTex(d){
     const c=document.createElement('canvas');c.width=1024;c.height=200;const x=c.getContext('2d');
@@ -126,7 +130,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     x.fillStyle=d.col;x.fillRect(0,0,22,200);x.strokeStyle='#d4a85399';x.lineWidth=6;x.strokeRect(3,3,1018,194);
     x.textBaseline='middle';let fs=86;x.font=`700 ${fs}px ${FONT}`;while(x.measureText(d.name).width>760&&fs>40){fs-=4;x.font=`700 ${fs}px ${FONT}`}
     x.fillStyle='#f4efe4';x.fillText(d.name,64,88);
-    x.font=`500 34px ${FONT}`;x.fillStyle=d.col;x.fillText(d.role+'  ·  Phòng '+String(d.i+1).padStart(2,'0'),66,158);
+    x.font=`500 34px ${FONT}`;x.fillStyle=d.col;x.fillText(d.role+'  ·  '+(d.shared?'Khu điều hành':'Phòng '+String(d.i+1).padStart(2,'0')),66,158);
     const t=canvasTex(c);t.anisotropy=8;return t;
   }
   function labelDraw(d){
@@ -158,11 +162,11 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     mesh(cyl(.04,.035,.1,12),M('#f2efe8',.3),x+.6,.83,z+.1,par);
   }
   DEPTS.forEach((d,i)=>{
-    const{x,z}=roomPos(i),g=new THREE.Group();g.position.set(x,0,z);S.add(g);
+    const RW=d.w,g=new THREE.Group();g.position.set(d.x,0,d.z);S.add(g);
     const tint=new THREE.Color(d.col).lerp(new THREE.Color('#1b2433'),.72);
     const carpet=mesh(box(RW-.7,.03,RD-.7),new THREE.MeshStandardMaterial({color:tint,roughness:.95}),0,.03,0,g,false);carpet.userData.room=i;
     mesh(box(RW,2.7,.16),woodM,0,1.35,-RD/2,g);
-    for(let k=-4;k<=4;k++)mesh(box(.04,2.6,.02),M('#7a5032',.45),k*.95,1.35,-RD/2+.09,g,false);
+    for(let k=-Math.floor(RW/2/.95);k<=Math.floor(RW/2/.95);k++)mesh(box(.04,2.6,.02),M('#7a5032',.45),k*.95,1.35,-RD/2+.09,g,false);
     const pl=new THREE.Mesh(new THREE.PlaneGeometry(3,.585),new THREE.MeshBasicMaterial({map:signTex(d),toneMapped:false}));pl.position.set(0,2.1,-RD/2+.1);g.add(pl);
     for(const s of[-1,1]){mesh(box(.05,2.7,RD),glassM,s*RW/2,1.35,0,g,false);
       mesh(box(.08,2.7,.08),frameM,s*RW/2,1.35,RD/2,g);mesh(box(.08,.08,RD),frameM,s*RW/2,2.7,0,g)}
@@ -175,33 +179,49 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     mesh(box(.03,.35,.03),metalM,-1.2,2.88,RD/2,g,false);mesh(box(.03,.35,.03),metalM,1.2,2.88,RD/2,g,false);
     d.lc=document.createElement('canvas');d.lc.width=640;d.lc.height=240;d.lt=canvasTex(d.lc);
     const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:d.lt,depthTest:false,transparent:true}));lab.scale.set(6.4,2.4,1);lab.position.set(0,5.2,0);lab.renderOrder=20;lab.userData.room=i;g.add(lab);
-    const spots=[[-2.1,-1.5],[2.1,-1.5],[-2.1,1.4],[2.1,1.4]];
-    const n=i===0?2:2+(i%3);
-    spots.forEach(([dx,dz],k)=>{const w=new THREE.Group();w.position.set(dx,0,dz-.3);w.rotation.y=Math.PI;g.add(w);desk(w,0,0);chair(w,0,.72,0);
-      if(k<n){const p=newPerson(i,'idle',{mode:rnd()<.75?'type':'read'});p.root.position.set(0,0,.86);p.root.rotation.y=Math.PI;w.add(p.root);d.people.push(p)}});
-    if(i===0)mesh(box(3.4,.06,1.3),M('#3a2416',.35),0,.76,-.2,g);
+    const seat=(par,x,z,ry,mode)=>{chair(par,x,z,ry+Math.PI);const p=newPerson(i,'idle',{mode});p.root.position.set(x+Math.sin(ry)*.14,0,z+Math.cos(ry)*.14);p.root.rotation.y=ry+Math.PI;par.add(p.root);d.people.push(p);return p};
+    const station=(dx,dz,withPerson)=>{const w=new THREE.Group();w.position.set(dx,0,dz-.3);w.rotation.y=Math.PI;g.add(w);desk(w,0,0);
+      if(withPerson)seat(w,0,.72,0,rnd()<.75?'type':'read');else chair(w,0,.72,Math.PI)};
+    if(d.kind==='meeting'){
+      mesh(box(6.2,.07,1.7),M('#2b2420',.3,.1),0,.76,-.3,g);for(const dx of[-2.4,0,2.4])mesh(box(.5,.72,.5),metalM,dx,.37,-.3,g);
+      for(const dx of[-2.4,-1.2,0,1.2,2.4]){seat(g,dx,-1.45,Math.PI,'read');if(dx!==0)seat(g,dx,.85,0,'read')}
+      mesh(box(4.2,1.9,.06),frameM,0,1.75,-RD/2+.12,g);mesh(box(4,1.75,.02),screenM,0,1.75,-RD/2+.16,g,false);
+    }else if(d.kind==='ops'){
+      for(const dx of[-3.6,0,3.6])station(dx,1.2,true);
+      for(const dx of[-3.9,0,3.9]){mesh(box(3.5,1.6,.06),frameM,dx,1.7,-RD/2+.12,g);mesh(box(3.35,1.45,.02),screenM,dx,1.7,-RD/2+.16,g,false)}
+    }else if(d.kind==='chairman'){
+      const w=new THREE.Group();w.position.set(0,0,-.6);w.rotation.y=Math.PI;g.add(w);mesh(box(3.2,.08,1.3),M('#3a2416',.35),0,.76,0,w);for(const s of[-1,1])mesh(box(.08,.72,1.1),M('#c9a15a',.3,.8),s*1.5,.37,0,w);
+      mesh(box(1,.56,.04),frameM,0,1.15,-.4,w);mesh(box(.94,.5,.01),screenM,0,1.15,-.378,w,false);seat(w,0,.85,0,'type');
+      for(const s of[-1,1])chair(g,s*.8,1.4,Math.PI);
+      mesh(box(3,.4,.8),M('#7a4a2e',.6),RW/2-2,.22,RD/2-1.2,g);
+    }else{
+      const spots=[[-2.1,-1.5],[2.1,-1.5],[-2.1,1.4],[2.1,1.4]];
+      const n=i===0?2:2+(i%3);
+      spots.forEach(([dx,dz],k)=>station(dx,dz,k<n));
+    }
     plant(g,-RW/2+.6,-RD/2+.6,1.1);plant(g,RW/2-.6,RD/2-.7,.9);
-    for(const s of[-2.1,2.1]){mesh(cyl(.005,.005,.8,4),frameM,s,3.0,0,g,false);mesh(cyl(.12,.42,.22,24),M('#c9a15a',.25,.9,{emissive:'#ffcf7a',emissiveIntensity:.35}),s,2.55,0,g,false)}
-    if(i%2===0){const p=newPerson(i,'idle',{mode:'stand'});p.root.position.set(RW/2-1.6,0,-.1);p.root.rotation.y=-Math.PI/2-.4;g.add(p.root);d.people.push(p)}
+    // pendants hang over the aisle, not over anyone's head
+    for(const[lx,lz]of d.kind==='chairman'?[[-2.6,-.6],[2.6,-.6]]:[[0,-1.9],[0,1.1]]){mesh(cyl(.005,.005,.8,4),frameM,lx,3.0,lz,g,false);mesh(cyl(.12,.42,.22,24),M('#c9a15a',.25,.9,{emissive:'#ffcf7a',emissiveIntensity:.35}),lx,2.55,lz,g,false)}
+    if(!d.shared&&i%2===0||d.kind==='ops'){const p=newPerson(i,'idle',{mode:'stand'});p.root.position.set(RW/2-1.6,0,-.1);p.root.rotation.y=-Math.PI/2-.4;g.add(p.root);d.people.push(p)}
     rooms.push({g,carpet,lab,d});
   });
   const walkers=[];
-  const lanes=[['x',-5,-24,24],['x',5,-24,24],['z',-12,-16,16],['z',0,-16,16],['z',12,-16,16],['x',15.3,-24,24]];
-  for(let k=0;k<9;k++){const L=lanes[k%lanes.length];const p=newPerson(Math.floor(rnd()*DEPTS.length),'idle',{mode:'walk'});
+  const lanes=[['x',-5,-24,24],['x',5,-24,24],['z',-12,-16,16],['z',0,-16,16],['z',12,-16,16],['x',15.3,-24,24],['x',-15,-24,24]];
+  for(let k=0;k<10;k++){const L=lanes[k%lanes.length];const p=newPerson(Math.floor(rnd()*departments.length),'idle',{mode:'walk'});
     p.lane=L;p.t=L[2]+rnd()*(L[3]-L[2]);p.dir=rnd()<.5?1:-1;p.speed=.9+rnd()*.4;p.yaw=0;S.add(p.root);walkers.push(p)}
-  [[-25,-16],[25,-16],[-25,16],[25,16]].forEach(([x,z])=>plant(S,x,z,1.6));
+  [[-25,-26],[25,-26],[-25,16],[25,16]].forEach(([x,z])=>plant(S,x,z,1.6));
 
   /* ---------- real data → rooms and people ---------- */
   // Names come from employees of that department; seats without one show "Agent <role> n".
   // Statuses: as many people as there are active tasks are "Đang làm", then review, then pending.
   function applyData(rows,staff){
     const sum=summarizeDepartments(rows||[],departments);
-    DEPTS.forEach(d=>{const c=sum[d.id]||{active:0,review:0,pending:0};d.doing=c.active;d.review=c.review;d.todo=c.pending;
-      const names=(staff||[]).filter(e=>e.department===d.id&&e.status!=='inactive').map(e=>e.name);
+    DEPTS.forEach(d=>{const c=d.shared?countTasks(tasksForSpace(d.id,rows||[])):sum[d.id]||{active:0,review:0,pending:0};d.doing=c.active;d.review=c.review;d.todo=c.pending;
+      const names=d.shared?[]:(staff||[]).filter(e=>e.department===d.id&&e.status!=='inactive').map(e=>e.name);
       let a=d.doing,r=d.review,t=d.todo;
       d.people.forEach((p,k)=>{p.name=names[k]||`Agent ${d.role} ${k+1}`;p.status=a-->0?'doing':r-->0?'review':t-->0?'todo':'idle';tagDraw(p)});
       labelDraw(d)});
-    walkers.forEach((p,k)=>{p.name=`Agent ${DEPTS[p.dept].role} · đi lại`;p.status='idle';tagDraw(p)});
+    walkers.forEach(p=>{p.name=`Agent ${DEPTS[p.dept].role}`;p.status='walk';tagDraw(p)});
     renderList();if(sel!=null&&!detail)onSelect(DEPTS[sel].id);
   }
 
@@ -212,8 +232,11 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   const legend=document.createElement('div');legend.className='office-legend';legend.innerHTML='<span><i class="legend-active"></i> Đang làm</span><span><i class="legend-review"></i> Chờ kiểm tra</span><span><i class="legend-pending"></i> Chờ xử lý</span>';container.append(legend);
   const roomName=document.createElement('div');roomName.className='office-room-name';roomName.hidden=true;container.append(roomName);
   let sel=null,showSign=true,showName=true,night=true,detail=null,detailId=null;
-  function renderList(){list.innerHTML='<h2>Phòng ban</h2><ul>'+DEPTS.map(d=>`<li><button type="button" data-i="${d.i}" class="${sel===d.i?'on':''}"><i style="background:${d.col}"></i>${esc(d.name)}<span>${d.doing}·${d.review}·${d.todo}</span></button></li>`).join('')+'</ul>';list.hidden=!!detail}
-  list.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)focusRoom(+b.dataset.i)});
+  let listCollapsed=false;try{listCollapsed=localStorage.getItem('office-list-collapsed')==='1'}catch{}
+  const item=d=>`<li><button type="button" data-i="${d.i}" class="${sel===d.i?'on':''}"><i style="background:${d.col}"></i>${esc(d.name)}<span>${d.doing}·${d.review}·${d.todo}</span></button></li>`;
+  function renderList(){list.classList.toggle('collapsed',listCollapsed);
+    list.innerHTML=`<h2><button type="button" class="list-toggle" aria-expanded="${!listCollapsed}">Phòng ban <span>${listCollapsed?'▸':'▾'}</span></button></h2>`+(listCollapsed?'':'<ul>'+DEPTS.filter(d=>!d.shared).map(item).join('')+'</ul><h3>Khu điều hành</h3><ul>'+DEPTS.filter(d=>d.shared).map(item).join('')+'</ul>');list.hidden=!!detail}
+  list.addEventListener('click',e=>{if(e.target.closest('.list-toggle')){listCollapsed=!listCollapsed;try{localStorage.setItem('office-list-collapsed',listCollapsed?'1':'0')}catch{}renderList();return}const b=e.target.closest('button[data-i]');if(b)focusRoom(+b.dataset.i)});
   const zoomBtns='<span class="office-zoom"><button type="button" data-zoom="-1" aria-label="Phóng to">+</button><button type="button" data-zoom="1" aria-label="Thu nhỏ">−</button></span>';
   function renderTools(){
     const t=(k,label,on)=>`<button type="button" data-toggle="${k}" class="office-chip ${on?'on':''}" aria-pressed="${on}">${label}</button>`;
@@ -234,8 +257,8 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   /* ---------- camera ---------- */
   let fly=null,fit=1;
   const flyTo=(pos,tgt)=>{fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:pos,t1:tgt,start:performance.now()}};
-  function overview(){sel=null;const ox=container.clientWidth>980?-4:0;flyTo(new THREE.Vector3(ox,25*fit,2+29*fit),new THREE.Vector3(ox,0,2));renderList();renderTools()}
-  function focusRoom(i){sel=i;const{x,z}=roomPos(i);const f=Math.min(fit,1.45);flyTo(new THREE.Vector3(x+1.8*f,.9+7.3*f,z-.6+9.2*f),new THREE.Vector3(x,.9,z-.6));renderList();renderTools();onSelect(DEPTS[i].id)}
+  function overview(){sel=null;const ox=container.clientWidth>980?-4:0,f=fit*1.12;flyTo(new THREE.Vector3(ox,25*f,-3+29*f),new THREE.Vector3(ox,0,-3));renderList();renderTools()}
+  function focusRoom(i){sel=i;const{x,z}=DEPTS[i];const f=Math.min(fit,1.45)*(DEPTS[i].shared?1.25:1);flyTo(new THREE.Vector3(x+1.8*f,.9+7.3*f,z-.6+9.2*f),new THREE.Vector3(x,.9,z-.6));renderList();renderTools();onSelect(DEPTS[i].id)}
   const zoomBy=d=>{if(detail){detail.zoom(d);return}const off=cam.position.clone().sub(ctl.target);const len=THREE.MathUtils.clamp(off.length()*(d>0?1.15:.87),ctl.minDistance,ctl.maxDistance);cam.position.copy(ctl.target).add(off.setLength(len))};
   cam.position.set(0,60,70);ctl.target.set(0,0,0);
 
@@ -306,7 +329,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
       if(fly){fly.k=Math.min(1,(performance.now()-fly.start)/1100);const e=fly.k<.5?2*fly.k*fly.k:1-(-2*fly.k+2)**2/2;cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(fly.k>=1)fly=null}
       ctl.update();
       for(const P of allPeople){anim(P,t,dt);P.tag.getWorldPosition(tmp);P.tag.visible=showName&&(cam.position.distanceTo(tmp)<22||P===hoverP)}
-      rooms.forEach(r=>{r.lab.getWorldPosition(tmp);const dd=cam.position.distanceTo(tmp);r.lab.visible=showSign&&dd>9.5&&!(sel!=null&&dd<(sel===r.d.i?16:19))});
+      rooms.forEach(r=>{r.lab.getWorldPosition(tmp);const dd=cam.position.distanceTo(tmp);r.lab.visible=showSign&&dd>9.5&&!(sel!=null&&dd<(sel===r.d.i?24:19))});
       R.render(S,cam);
     }
     raf=requestAnimationFrame(frame);

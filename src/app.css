@@ -59,8 +59,13 @@ button{cursor:pointer}
 .office-room-name{position:absolute;right:14px;bottom:14px;transition:right .18s;z-index:2;text-align:right;padding:10px 14px;border-radius:12px;background:#08151fcc;border:1px solid #d4b27a55;backdrop-filter:blur(10px)}
 .office-room-name span{display:block;font-size:9px;letter-spacing:.22em;color:var(--gold);font-weight:700;text-transform:uppercase}
 .office-room-name b{font-size:16px}
-.demo-list{position:absolute;top:calc(var(--header) + 58px);left:100px;width:236px;max-height:calc(100% - var(--header) - 290px);overflow:auto;background:#0f1824e8;border:1px solid #22344a;border-radius:14px;padding:10px;z-index:2;backdrop-filter:blur(6px)}
+.demo-list{position:absolute;top:calc(var(--header) + 58px);left:100px;width:236px;max-height:calc(100% - var(--header) - 345px);overflow:auto;background:#0f1824e8;border:1px solid #22344a;border-radius:14px;padding:10px;z-index:2;backdrop-filter:blur(6px)}
 .demo-list h2{margin:0 0 6px;font-size:14px}
+.demo-list .list-toggle{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;font-size:14px;font-weight:700;color:#eef1f5}
+.demo-list .list-toggle span{color:#8ea0b5;font-size:12px}
+.demo-list.collapsed{max-height:none}
+.demo-list.collapsed h2{margin:0}
+.demo-list h3{margin:10px 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#d4a853}
 .demo-list ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
 .demo-list li button{width:100%;display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;border:1px solid transparent;background:none;text-align:left;font-size:13px;color:#eef1f5}
 .demo-list li button:hover,.demo-list li button.on{background:#17263a;border-color:#22344a}
