@@ -41,7 +41,7 @@ function render(){
   document.querySelector('#collapse-card').onclick=()=>{cardCollapsed=!cardCollapsed;document.querySelector('.space-card').classList.toggle('collapsed',cardCollapsed);document.querySelector('#collapse-card').textContent=cardCollapsed?'▴':'▾'};
   document.querySelector('#add-item').onclick=()=>openEditor();
   document.querySelector('#close-editor').onclick=closeEditor;document.querySelector('#cancel-editor').onclick=closeEditor;
-  if(mode==='3d'){try{office=mountOffice(document.querySelector('#office'),id=>selectSpace(id,false),state.tasks)}catch(e){mode='2d';render();return}}
+  if(mode==='3d'){try{office=mountOffice(document.querySelector('#office'),id=>selectSpace(id,false),state.tasks,state.employees)}catch(e){mode='2d';render();return}}
   else{document.querySelector('#office').hidden=true;renderFloorplan()}
   selectSpace(selected,false);renderData();if(online&&!user)(setupRequired?setupDialog:loginDialog)();
 }
@@ -60,7 +60,7 @@ function selectSpace(id,openRoom=true){
 }
 function toast(message){const t=document.querySelector('#toast');if(!t)return;t.textContent=message;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),3800)}
 async function list(kind){if(online){if(!user)throw Error('Đăng nhập để xem dữ liệu D1');return api(kind)}return state[kind]||[]}
-async function refresh(){if(online&&user){const kinds=['tasks','projects','employees','documents','events','budget'];const results=await Promise.allSettled(kinds.map(kind=>api(kind)));results.forEach((result,i)=>{state[kinds[i]]=result.status==='fulfilled'?result.value:[]})}office?.setActivity?.(state.tasks);if(mode==='2d')renderFloorplan();selectSpace(selected,false);renderData()}
+async function refresh(){if(online&&user){const kinds=['tasks','projects','employees','documents','events','budget'];const results=await Promise.allSettled(kinds.map(kind=>api(kind)));results.forEach((result,i)=>{state[kinds[i]]=result.status==='fulfilled'?result.value:[]})}office?.setActivity?.(state.tasks,state.employees);if(mode==='2d')renderFloorplan();selectSpace(selected,false);renderData()}
 async function createFromSide(){const input=document.querySelector('#task-input'),title=input.value.trim(),department=taskTarget(selected);if(!department)return toast('Chọn một phòng ban để giao việc');if(!title)return toast('Nhập nội dung công việc');if(online&&!user)return toast('Đăng nhập trước khi tạo công việc');try{if(online)await api('tasks',{method:'POST',body:JSON.stringify({title,department,review_status:'required'})});else{createTask(state,{title,department});saveState(state)}input.value='';await refresh();toast(online?'Đã giao việc cho '+dept(department):'Đã lưu trên thiết bị; chưa đồng bộ D1')}catch(e){toast(e.message)}}
 
 // ---------- data panel ----------

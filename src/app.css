@@ -57,6 +57,13 @@ button{cursor:pointer}
 .office-room-name{position:absolute;right:14px;bottom:14px;z-index:2;text-align:right;padding:10px 14px;border-radius:12px;background:#08151fcc;border:1px solid #d4b27a55;backdrop-filter:blur(10px)}
 .office-room-name span{display:block;font-size:9px;letter-spacing:.22em;color:var(--gold);font-weight:700;text-transform:uppercase}
 .office-room-name b{font-size:16px}
+.demo-list{position:absolute;top:58px;left:12px;width:236px;max-height:calc(100% - 250px);overflow:auto;background:#0f1824e8;border:1px solid #22344a;border-radius:14px;padding:10px;z-index:2;backdrop-filter:blur(6px)}
+.demo-list h2{margin:0 0 6px;font-size:14px}
+.demo-list ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.demo-list li button{width:100%;display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;border:1px solid transparent;background:none;text-align:left;font-size:13px;color:#eef1f5}
+.demo-list li button:hover,.demo-list li button.on{background:#17263a;border-color:#22344a}
+.demo-list li i{width:10px;height:10px;border-radius:3px}
+.demo-list li span{font-size:11px;color:#8ea0b5;white-space:nowrap}
 .office-tip{position:absolute;z-index:3;pointer-events:none;background:#0b1622f2;border:1px solid var(--gold);border-radius:9px;padding:6px 10px;font-size:12px;white-space:nowrap;color:#eef1f5}
 .office-tip small{display:block;color:var(--muted);font-size:11px}
 .office-legend{position:absolute;right:14px;bottom:14px;z-index:2;display:flex;gap:11px;border:1px solid #78949b55;border-radius:999px;background:#071c2bc9;backdrop-filter:blur(12px);padding:7px 12px;font-size:10px;color:#d7edf0}
@@ -155,8 +162,9 @@ button.link{margin-top:10px;border:0;background:none;text-decoration:underline;p
   .kpis{order:3;width:100%;margin:0}
   .kpi{flex:1;flex-direction:column;align-items:center;gap:0;padding:5px 4px}
   .kpi small{display:block;font-size:9px}
-  .office-legend{top:58px;bottom:auto;right:12px}
+  .office-legend{top:auto;bottom:96px;right:12px}
   .office-chip.ghost{display:none}
+  .demo-list{display:none}
   .office-room-name{display:none}
   .shell{display:flex;flex-direction:column;height:auto}
   .rail{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px}
