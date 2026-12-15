@@ -57,6 +57,8 @@ button{cursor:pointer}
 .office-room-name{position:absolute;right:14px;bottom:14px;z-index:2;text-align:right;padding:10px 14px;border-radius:12px;background:#08151fcc;border:1px solid #d4b27a55;backdrop-filter:blur(10px)}
 .office-room-name span{display:block;font-size:9px;letter-spacing:.22em;color:var(--gold);font-weight:700;text-transform:uppercase}
 .office-room-name b{font-size:16px}
+.office-tip{position:absolute;z-index:3;pointer-events:none;background:#0b1622f2;border:1px solid var(--gold);border-radius:9px;padding:6px 10px;font-size:12px;white-space:nowrap;color:#eef1f5}
+.office-tip small{display:block;color:var(--muted);font-size:11px}
 .office-legend{position:absolute;right:14px;bottom:14px;z-index:2;display:flex;gap:11px;border:1px solid #78949b55;border-radius:999px;background:#071c2bc9;backdrop-filter:blur(12px);padding:7px 12px;font-size:10px;color:#d7edf0}
 .office-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
 .legend-active{background:var(--aqua);box-shadow:0 0 8px var(--aqua)}.legend-review{background:var(--amber);box-shadow:0 0 8px var(--amber)}.legend-pending{background:var(--blue);box-shadow:0 0 8px var(--blue)}
@@ -154,6 +156,7 @@ button.link{margin-top:10px;border:0;background:none;text-decoration:underline;p
   .kpi{flex:1;flex-direction:column;align-items:center;gap:0;padding:5px 4px}
   .kpi small{display:block;font-size:9px}
   .office-legend{top:58px;bottom:auto;right:12px}
+  .office-chip.ghost{display:none}
   .office-room-name{display:none}
   .shell{display:flex;flex-direction:column;height:auto}
   .rail{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px}
