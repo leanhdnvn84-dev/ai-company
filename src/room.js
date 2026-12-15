@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createPerson,createWalker} from './people.js';
+import {laptop,tower,monitor as pcMonitor,solderStation,magnifier,partsBin,boxShelfRow,printer,SCREEN_COLORS} from './techprops.js';
 import {marbleTexture,woodTexture,rugTexture,skyTexture,artTexture,keyboardTexture,cityTexture} from './textures.js';
 
 const STATUS={pending:['Chờ xử lý','#8fb4e0'],active:['Đang làm','#56eee5'],review:['Chờ kiểm tra','#e8b875'],completed:['Hoàn thành','#8fd19e']};
@@ -64,6 +65,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   const rbox=(w,h,d,r,mat,x,y,z,parent)=>{const s=new THREE.Shape(),hw=w/2-r,hd=d/2-r;s.moveTo(-hw,-d/2);s.lineTo(hw,-d/2);s.quadraticCurveTo(w/2,-d/2,w/2,-hd);s.lineTo(w/2,hd);s.quadraticCurveTo(w/2,d/2,hw,d/2);s.lineTo(-hw,d/2);s.quadraticCurveTo(-w/2,d/2,-w/2,hd);s.lineTo(-w/2,-hd);s.quadraticCurveTo(-w/2,-d/2,-hw,-d/2);const g=new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:false,curveSegments:6});g.rotateX(-Math.PI/2);g.translate(0,-h/2,0);return add(g,mat,x,y,z,parent)};
   const cyl=(rt,rb,h,mat,x,y,z,parent,seg=20)=>add(new THREE.CylinderGeometry(rt,rb,h,seg),mat,x,y,z,parent);
   const sph=(r,mat,x,y,z,parent)=>add(new THREE.SphereGeometry(r,16,12),mat,x,y,z,parent);
+  const mat2=c=>new THREE.MeshStandardMaterial({color:c,roughness:.6});
   const group=(x=0,y=0,z=0,ry=0,parent=scene)=>{const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;parent.add(g);return g};
 
   // ---------- live screens (real tasks of this room) ----------
@@ -139,7 +141,17 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   let focusPerson=null;const seated=[],walkers=[],standers=[];
   box(10,.01,6,M.rug,0,.005,1.6);
   plant(-7.2,-5.2,1.15);plant(7.2,-5.2,1.05);plant(7.2,5.2,.85);
-  art(-7.78,2.3,2.4,Math.PI/2,index+1);bookshelf(7.62,0,-Math.PI/2);
+  art(-7.78,2.3,2.4,Math.PI/2,index+1);
+  // computer showroom and repair workshop: product / parts shelving instead of books, plus a centre island
+  const shop=space.id==='d2',repair=space.id==='d5';
+  const putT=(o,x,y,z,ry=0,parent=scene)=>{o.position.set(x,y,z);o.rotation.y=ry;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});parent.add(o);return o};
+  if(shop||repair){const g=group(7.62,0,0,-Math.PI/2);box(3.2,2.6,.42,M.walnutDark,0,1.3,0,g);
+    for(let k=0;k<5;k++){const y=.18+k*.52;box(3.1,.03,.38,M.brass,0,y,.02,g);
+      if(shop)putT(boxShelfRow(3,k+3),-1.5,y+.015,.06,0,g);else for(let b=0;b<9;b++)putT(partsBin(['#e88a5a','#f2c14e','#6fa8dc','#7cc47f'][(b+k)%4]),-1.35+b*.34,y+.015,.04,0,g)}
+    const c=group(0,0,0);rbox(2.4,.9,1,.06,M.marbleDark,0,.45,0,c);box(2.5,.04,1.1,shop?M.glass:mat2('#3b6e58'),0,.92,0,c);
+    if(shop){for(let k=0;k<3;k++)putT(laptop({screen:SCREEN_COLORS[k]}),-.75+k*.75,.94,.12,0,c);putT(pcMonitor({screen:'#7f9cf5'}),-.4,.94,-.3,0,c);putT(printer(),.6,.94,-.28,0,c)}
+    else{putT(tower({open:true,rgb:'#4fd1c5'}),-.6,.94,0,-Math.PI/2,c);putT(tower({open:true,rgb:'#c98bd6'}),.1,.94,0,-Math.PI/2,c);putT(laptop({back:true,open:false}),.75,.94,.15,0,c);putT(magnifier(),.75,.94,-.3,0,c)}
+  }else bookshelf(7.62,0,-Math.PI/2);
   let loop=[[-2.4,-1.2],[2.4,-1.2],[2.4,1.1],[-2.4,1.1]];
   if(kind==='meeting'){
     rbox(7,.08,2.2,.9,M.marbleDark,0,.78,-.2);for(const dx of [-2.4,0,2.4])box(.5,.74,.5,M.brass,dx,.37,-.2);
@@ -167,13 +179,21 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   function signature(id){
     const mat=(c,r=.5,m=0,e)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...(e?{emissive:e,emissiveIntensity:1}:{})});
     const X=-4.4,Z=2.9;
+    const place=(o,x,y,z,ry=0)=>{o.position.set(x,y,z);o.rotation.y=ry;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});scene.add(o);return o};
     const crates=(x,y,z,n,cols)=>{for(let k=0;k<n;k++)box(.42,.32,.38,mat(cols[k%cols.length],.8),x+k*.46,y+.16,z)};
     switch(id){
     case 'd1':box(2.6,.06,1.1,M.walnutDark,X,.75,Z);for(const s of[-1,1])box(.08,.72,.9,M.brass,X+s*1.2,.36,Z);for(const s of[-1,1])chair(X+s*.7,Z+1,Math.PI,M.leather);return true;
-    case 'd2':box(2.4,.95,.9,M.cream,X,.47,Z);box(2.4,.05,.9,M.glass,X,.97,Z);for(const dx of[-.8,0,.8]){box(.4,.02,.28,M.black,X+dx,1.0,Z);box(.4,.26,.015,mat('#0d1824',.3,0,'#6fa8dc'),X+dx,1.13,Z-.13)}return true;
+    case 'd2':{ // laptop display table with PC towers at each end
+      box(2.6,.95,.9,M.cream,X,.47,Z);box(2.6,.05,.9,M.glass,X,.97,Z);
+      for(let k=0;k<3;k++)place(laptop({screen:SCREEN_COLORS[k+1]}),X-.6+k*.6,.995,Z-.05);
+      place(tower({rgb:'#4fd1c5'}),X-1.55,0,Z);place(tower({rgb:'#c98bd6',open:true}),X+1.55,0,Z,-Math.PI/2);return true}
     case 'd3':for(const s of[-1,1])sofa(X+s*1.1,Z,s<0?Math.PI/2:-Math.PI/2,.9);coffeeTable(X,Z,.5);return true;
     case 'd4':for(const dx of[-.9,0,.9]){box(.75,2.1,.85,mat('#15191f',.4,.5),X+dx,1.05,Z);for(let k=0;k<10;k++)box(.5,.02,.01,mat('#4fd1c5',.3,0,k%3?'#4fd1c5':'#7cc47f'),X+dx,.25+k*.18,Z+.43)}return true;
-    case 'd5':box(2.6,.06,.9,mat('#3b6e58',.6),X,.88,Z);for(const s of[-1,1])box(.06,.85,.8,M.chrome,X+s*1.2,.43,Z);for(const dx of[-.8,0,.8]){box(.36,.02,.25,M.black,X+dx,.92,Z);box(.36,.24,.01,mat('#0d1824',.3,0,'#e88a5a'),X+dx,1.04,Z-.12)}return true;
+    case 'd5':{ // repair bench: opened laptop and PC, soldering station, magnifier, parts bins below
+      box(2.6,.06,.9,mat('#3b6e58',.6),X,.88,Z);for(const s of[-1,1])box(.06,.85,.8,M.chrome,X+s*1.2,.43,Z);
+      place(laptop({back:true,open:false}),X-.9,.91,Z);place(laptop({screen:'#e8a04f'}),X-.3,.91,Z-.05);place(tower({open:true,rgb:'#7cc47f'}),X+.4,.91,Z-.1,-Math.PI/2);
+      place(solderStation(),X+.95,.91,Z+.1);place(magnifier(),X+.95,.91,Z-.25);place(pcMonitor({w:.45,h:.27,screen:'#4fd1c5'}),X-.3,.91,Z-.35);
+      box(2.4,.03,.7,M.chrome,X,.3,Z);for(let k=0;k<7;k++)place(partsBin(['#e88a5a','#f2c14e','#6fa8dc','#7cc47f'][k%4]),X-1+k*.33,.315,Z);return true}
     case 'd6':{const ring=new THREE.Mesh(new THREE.TorusGeometry(.4,.035,10,40),mat('#ffffff',.2,0,'#fff6e0'));ring.position.set(X,1.55,Z);scene.add(ring);cyl(.02,.02,1.5,M.black,X,.75,Z);
       for(const[dx,c]of[[-1.2,'#e07a9a'],[1.1,'#f2c14e']]){const b=sph(.45,mat(c,.9),X+dx,.32,Z+.4);b.scale.set(1.1,.7,1.1)}return true}
     case 'd7':for(const dx of[-.9,.9]){box(1.2,.05,.6,M.cream,X+dx,.74,Z);box(.05,.55,.6,mat('#7a8796',.8),X+dx+.6,1.0,Z);chair(X+dx,Z+.7,Math.PI,M.fabric)}return true;
