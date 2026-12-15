@@ -196,3 +196,5 @@ body.panel-open .office-zoom{margin-right:calc(min(420px,100% - 120px) + 14px)}
   .space-card .body .quick{flex-direction:column}
   #floorplan{grid-template-columns:repeat(2,1fr)}
 }
+
+.boot{position:fixed;inset:0;display:grid;place-items:center;color:#8ea0b5;font-size:15px}

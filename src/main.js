@@ -175,11 +175,15 @@ function passwordDialog(){useEditor('Đổi mật khẩu','<label>Mật khẩu h
 function resetPasswordDialog(target){useEditor('Đặt lại mật khẩu · '+target.email,'<p class="model-note">Mọi phiên đăng nhập của người này sẽ hết hiệu lực. Gửi mật khẩu mới cho họ qua kênh riêng.</p><label>Mật khẩu mới (ít nhất 12 ký tự)<input name="newPassword" type="password" minlength="12" autocomplete="new-password" required></label>','Đặt lại',async data=>{await api('users/'+encodeURIComponent(target.id)+'/password',{method:'POST',body:JSON.stringify(data)});closeEditor();toast('Đã đặt lại mật khẩu')})}
 function recoverOwnerDialog(){useEditor('Khôi phục chủ sở hữu','<p class="model-note">Cần mã ADMIN_BOOTSTRAP_TOKEN đã đặt trên Worker. Mọi phiên của chủ sở hữu sẽ bị đăng xuất.</p><label>Email chủ sở hữu<input name="email" type="email" required></label><label>Mã khôi phục<input name="token" type="password" autocomplete="off" required></label><label>Mật khẩu mới (ít nhất 12 ký tự)<input name="newPassword" type="password" minlength="12" autocomplete="new-password" required></label>','Khôi phục',async data=>{await api('recover-owner',{method:'POST',body:JSON.stringify(data)});toast('Đã đặt mật khẩu mới. Hãy đăng nhập lại.');loginDialog()})}
 
-render();detect();
+// build the screen once, after we know who is signed in: rendering before detect() and again after it
+// mounted the whole 3D office twice on every page load
+app.innerHTML='<div class="boot">Đang tải văn phòng…</div>';detect();
 // Service worker: check for a new deploy on every load and whenever the tab comes back,
 // and reload once when a new worker takes over an already-open tab.
 if('serviceWorker' in navigator){
   const hadController=!!navigator.serviceWorker.controller;let reloaded=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!reloaded){reloaded=true;location.reload()}});
+  // the page itself is fetched network-first, so a worker that takes over right after load changes nothing:
+  // reload only a tab that has been open a while (it may be running an older build)
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!reloaded&&performance.now()>15000){reloaded=true;location.reload()}});
   addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{}));
 }
