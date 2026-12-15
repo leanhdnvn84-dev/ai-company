@@ -5,6 +5,8 @@ import {departments,sharedSpaces,findSpace,tasksForSpace} from './model.js';
 import {summarizeDepartments,countTasks} from './office-state.js';
 import {createRoomScene,ROOM_VIEWS} from './room.js';
 import {buildHuman,material as humanMat} from './human.js';
+import {makeFX,highQualityDefault,setQualityPref} from './render-fx.js';
+import {marbleTexture,woodTexture} from './textures.js';
 
 // Office overview built to match the "AI Company 3D – bản demo giao diện mới" artifact:
 // a 4×3 grid of glass rooms with coloured carpets, door signs, floating count labels,
@@ -33,13 +35,13 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1;
   const cv=R.domElement;cv.style.touchAction='none';cv.setAttribute('aria-label','Văn phòng 3D');container.append(cv);
   const S=new THREE.Scene();
-  const pm=new THREE.PMREMGenerator(R);const envTex=pm.fromScene(new RoomEnvironment(),0.04).texture;S.environment=envTex;
+  const pm=new THREE.PMREMGenerator(R);const envTex=pm.fromScene(new RoomEnvironment(),0.04).texture;S.environment=envTex;S.environmentIntensity=.75;
   const cam=new THREE.PerspectiveCamera(38,1,0.1,400);
   const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=1.32;ctl.minDistance=4;ctl.maxDistance=170;ctl.screenSpacePanning=false;
   // r155+ uses physical light units: demo intensities (legacy units) × π
   const hemi=new THREE.HemisphereLight(0xdfe8ff,0x3a2f25,0.55*Math.PI);S.add(hemi);
   const sun=new THREE.DirectionalLight(0xfff1dd,1.6*Math.PI);sun.position.set(-26,46,22);sun.castShadow=true;
-  sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-38,right:38,top:34,bottom:-34,near:5,far:130});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;S.add(sun);
+  sun.shadow.mapSize.set(highQualityDefault()?4096:2048,highQualityDefault()?4096:2048);sun.shadow.radius=3;Object.assign(sun.shadow.camera,{left:-38,right:38,top:34,bottom:-34,near:5,far:130});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;S.add(sun);
 
   /* ---------- caches ---------- */
   const MC={};const M=(c,r=.6,m=0,extra)=>{const k=c+r+m+(extra?JSON.stringify(extra):'');return MC[k]||(MC[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},extra||{})))};
@@ -80,7 +82,10 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   }
 
   /* ---------- layout ---------- */
-  const floorM=M('#cfc6b6',.5),woodM=M('#5d3a24',.5),deskM=M('#8a5a36',.42),frameM=M('#1b222d',.4,.6),
+  const tex=(t,rx,ry)=>{t.repeat.set(rx,ry);return t};
+  const floorM=new THREE.MeshPhysicalMaterial({map:tex(marbleTexture(11),12,10),color:'#cfc8bc',roughness:.24,clearcoat:.35,clearcoatRoughness:.25}),
+    woodM=new THREE.MeshStandardMaterial({map:tex(woodTexture(7,'#3e2518','#6a4430'),3,1),roughness:.48}),
+    deskM=new THREE.MeshPhysicalMaterial({map:tex(woodTexture(13,'#6f4529','#9a6a44'),1,1),roughness:.38,clearcoat:.3,clearcoatRoughness:.3}),frameM=M('#1b222d',.4,.6),
     glassM=new THREE.MeshPhysicalMaterial({color:0xcbe8ee,roughness:.05,transparent:true,opacity:.22,envMapIntensity:1.2,depthWrite:false}),
     screenM=M('#0d1824',.3,0,{emissive:'#3fa7d6',emissiveIntensity:.55}),chairM=M('#1c1f26',.6),metalM=M('#9aa2ad',.3,.8),potM=M('#d8d2c6',.6),leafM=M('#3f7d4a',.7);
   mesh(box(54,.3,46),M('#141c27',.8),0,-.16,-5,S);
@@ -269,15 +274,18 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     const t=(k,label,on)=>`<button type="button" data-toggle="${k}" class="office-chip ${on?'on':''}" aria-pressed="${on}">${label}</button>`;
     tools.innerHTML=detail
       ?`<button type="button" data-act="back" class="office-chip back">← Văn phòng</button>${Object.entries(ROOM_VIEWS).map(([id,v])=>`<button type="button" data-view="${id}" class="office-chip ${detail.view===id?'on':''}">${v.label}</button>`).join('')}${zoomBtns}`
-      :`<button type="button" data-act="all" class="office-chip">Toàn cảnh</button>${t('sign','Biển tên phòng',showSign)}${t('name','Tên nhân viên',showName)}${t('night','Ban đêm',night)}${sel!=null?'<button type="button" data-act="luxury" class="office-chip back">Vào phòng sang trọng</button>':''}${zoomBtns}`;
+      :`<button type="button" data-act="all" class="office-chip">Toàn cảnh</button>${t('sign','Biển tên phòng',showSign)}${t('name','Tên nhân viên',showName)}${t('night','Ban đêm',night)}${t('hq','Chất lượng cao',hq)}${sel!=null?'<button type="button" data-act="luxury" class="office-chip back">Vào phòng sang trọng</button>':''}${zoomBtns}`;
     legend.hidden=roomName.hidden=!!detail;roomName.hidden=!detail;list.hidden=!!detail;
   }
   tools.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.act==='all')overview();else if(b.dataset.act==='back')closeDetail();else if(b.dataset.act==='luxury'&&sel!=null)openDetail(DEPTS[sel].id);
     else if(b.dataset.toggle==='sign'){showSign=!showSign;rooms.forEach(r=>r.lab.visible=showSign)}
-    else if(b.dataset.toggle==='name')showName=!showName;else if(b.dataset.toggle==='night')setNight(!night);
+    else if(b.dataset.toggle==='hq')setHQ(!hq);else if(b.dataset.toggle==='name')showName=!showName;else if(b.dataset.toggle==='night')setNight(!night);
     else if(b.dataset.view&&detail)detail.setView(b.dataset.view);else if(b.dataset.zoom)zoomBy(+b.dataset.zoom);
     renderTools()});
+  let hq=highQualityDefault(),fx=null,detailFx=null;
+  function setHQ(on){hq=on;setQualityPref(on);fx?.dispose();fx=null;detailFx?.dispose();detailFx=null;
+    if(on){fx=makeFX(R,S,cam,{ao:false});if(detail)detailFx=makeFX(R,detail.scene,detail.camera,{aoRadius:.35,bloom:.16})}}
   function setNight(on){night=on;S.background=new THREE.Color(on?'#070c14':'#c9d4df');hemi.intensity=(on?.35:.7)*Math.PI;sun.intensity=(on?1.6:2.4)*Math.PI;sun.color.set(on?'#ffe7c4':'#fffaf0');R.toneMappingExposure=on?.95:1.05}
   setNight(true);
 
@@ -292,9 +300,9 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   /* ---------- luxury room detail (separate scene) ---------- */
   function openDetail(id){const space=findSpace(id);if(!space)return;detail?.dispose();const i=Math.max(0,departments.findIndex(d=>d.id===id));detailId=id;
     const act=departments.some(d=>d.id===id)?summarizeDepartments(currentTasks,departments)[id]:countTasks(tasksForSpace(id,currentTasks));
-    detail=createRoomScene(space,i,act,{kind:space.kind||'dept',tasks:tasksForSpace(id,currentTasks),renderer:R});detail.resize(container.clientWidth,container.clientHeight);
+    detail=createRoomScene(space,i,act,{kind:space.kind||'dept',tasks:tasksForSpace(id,currentTasks),renderer:R});detail.resize(container.clientWidth,container.clientHeight);if(hq)detailFx=makeFX(R,detail.scene,detail.camera,{aoRadius:.35,bloom:.16});
     ctl.enabled=false;tip.hidden=true;roomName.innerHTML=`<span>${esc(space.role||'')}</span><b>${esc(space.name)}</b>`;renderTools();onSelect(id)}
-  function closeDetail(){detail?.dispose();detail=null;detailId=null;ctl.enabled=true;R.toneMappingExposure=night?.95:1.05;renderTools()}
+  function closeDetail(){detailFx?.dispose();detailFx=null;detail?.dispose();detail=null;detailId=null;ctl.enabled=true;R.toneMappingExposure=night?.95:1.05;renderTools()}
   function open(id){const i=DEPTS.findIndex(d=>d.id===id);if(i>=0){if(detail)closeDetail();focusRoom(i)}else openDetail(id)}
 
   /* ---------- picking ---------- */
@@ -351,24 +359,24 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   const tmp=new THREE.Vector3(),clk=new THREE.Clock();let raf=0,disposed=false;
   function frame(){
     if(disposed)return;const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;
-    if(detail){detail.update(t);R.toneMappingExposure=detail.exposure;R.render(detail.scene,detail.camera)}
+    if(detail){detail.update(t);R.toneMappingExposure=detail.exposure;if(detailFx)detailFx.render();else R.render(detail.scene,detail.camera)}
     else{
       if(fly){fly.k=Math.min(1,(performance.now()-fly.start)/1100);const e=fly.k<.5?2*fly.k*fly.k:1-(-2*fly.k+2)**2/2;cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(fly.k>=1)fly=null}
       ctl.update();
       for(const P of allPeople){anim(P,t,dt);P.tag.getWorldPosition(tmp);P.tag.visible=showName&&(cam.position.distanceTo(tmp)<22||P===hoverP)}
       rooms.forEach(r=>{r.lab.getWorldPosition(tmp);const dd=cam.position.distanceTo(tmp);r.lab.visible=showSign&&dd>9.5&&!(sel!=null&&dd<(sel===r.d.i?24:19))});
-      R.render(S,cam);
+      if(fx)fx.render();else R.render(S,cam);
     }
     raf=requestAnimationFrame(frame);
   }
   let fitted=false;
-  function size(){const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cv.style.width=w+'px';cv.style.height=h+'px';cam.aspect=w/h;cam.fov=w/h<1?48:38;cam.updateProjectionMatrix();detail?.resize(w,h);
+  function size(){const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cv.style.width=w+'px';cv.style.height=h+'px';fx?.setSize(w,h);detailFx?.setSize(w,h);cam.aspect=w/h;cam.fov=w/h<1?48:38;cam.updateProjectionMatrix();detail?.resize(w,h);
     if(!fitted){fitted=true;fit=THREE.MathUtils.clamp(2.4/(w/h),1.2,3.6);overview()}}
   const observer=new ResizeObserver(size);observer.observe(container);
   let currentTasks=tasks,currentStaff=employees;
-  applyData(tasks,employees);size();document.fonts?.ready.then(()=>{if(!disposed)applyData(currentTasks,currentStaff)});renderList();renderTools();frame();
+  applyData(tasks,employees);size();if(hq)setHQ(true);document.fonts?.ready.then(()=>{if(!disposed)applyData(currentTasks,currentStaff)});renderList();renderTools();frame();
 
-  const dispose=()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();detail?.dispose();ctl.dispose();
+  const dispose=()=>{disposed=true;fx?.dispose();detailFx?.dispose();cancelAnimationFrame(raf);observer.disconnect();detail?.dispose();ctl.dispose();
     const res=new Set();S.traverse(o=>{if(o.geometry)res.add(o.geometry);for(const m of [].concat(o.material||[])){res.add(m);if(m.map)res.add(m.map)}});res.forEach(r=>r.dispose());envTex.dispose();pm.dispose();R.dispose();container.replaceChildren()};
   dispose.setActivity=(rows,staff)=>{currentTasks=rows||[];if(staff)currentStaff=staff;applyData(currentTasks,currentStaff);if(detail&&detailId){const act=departments.some(d=>d.id===detailId)?summarizeDepartments(currentTasks,departments)[detailId]:countTasks(tasksForSpace(detailId,currentTasks));detail.setActivity(act,tasksForSpace(detailId,currentTasks))}};
   dispose.open=open;dispose.close=()=>{if(detail)closeDetail();overview()};

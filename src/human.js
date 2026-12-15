@@ -10,10 +10,10 @@ import * as THREE from 'three';
 //   chest › sh[0..1] (shoulders) › el (elbow);  hips › hp[0..1] (hip joints) › kn (knee)
 const GEO={};const geo=(k,f)=>GEO[k]||(GEO[k]=f());
 const MATS=new Map();
-export function material(color,{rough=.6,metal=0,sheen=0,coat=0}={}){
-  const key=[color,rough,metal,sheen,coat].join('|');
+export function material(color,{rough=.6,metal=0,sheen=0,coat=0,tint=null}={}){
+  const key=[color,rough,metal,sheen,coat,tint].join('|');
   if(!MATS.has(key))MATS.set(key,sheen||coat
-    ?new THREE.MeshPhysicalMaterial({color,roughness:rough,metalness:metal,sheen,sheenRoughness:.6,sheenColor:new THREE.Color(color).lerp(new THREE.Color('#ffffff'),.35),clearcoat:coat,clearcoatRoughness:.35})
+    ?new THREE.MeshPhysicalMaterial({color,roughness:rough,metalness:metal,sheen,sheenRoughness:.6,sheenColor:tint?new THREE.Color(tint):new THREE.Color(color).lerp(new THREE.Color('#ffffff'),.35),clearcoat:coat,clearcoatRoughness:.35})
     :new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal}));
   return MATS.get(key);
 }
@@ -60,7 +60,7 @@ export function buildHuman(o={}){
     bottom:o.bottom||(f&&o.skirt!==false?pick(rnd,LOOKS.skirt):pick(rnd,LOOKS.pants)),
     height:o.height||(f?.95+rnd()*.06:1+rnd()*.06)
   };
-  const skin=material(look.skin,{rough:.48,sheen:.25}),hair=material(look.hair,{rough:.7,sheen:.6}),
+  const skin=material(look.skin,{rough:.52,sheen:.55,tint:'#ff8f73'}),hair=material(look.hair,{rough:.7,sheen:.6}),
     top=material(look.top,{rough:.75,sheen:.4}),jacket=look.jacket?material(look.jacket,{rough:.62,sheen:.35}):top,
     bottom=material(look.bottom,{rough:.72,sheen:.3}),shoe=material(f?'#2a1a14':'#141110',{rough:.3,coat:.8}),
     white=material('#f7f5f1',{rough:.25}),iris=material(look.iris,{rough:.2}),pupil=material('#0b0b0c',{rough:.1}),

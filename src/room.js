@@ -131,7 +131,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   const display=(x,y,z,ry,w=2.6,h=1.46)=>{const g=group(x,y,z,ry);box(w+.08,h+.08,.06,M.black,0,0,0,g);add(new THREE.PlaneGeometry(w,h),chartMat,0,0,.035,g,{cast:false});box(w+.2,.03,.08,M.brass,0,-h/2-.08,.02,g);return g};
 
   // ---------- layouts ----------
-  const seated=[],walkers=[],standers=[];
+  let focusPerson=null;const seated=[],walkers=[],standers=[];
   box(10,.01,6,M.rug,0,.005,1.6);
   plant(-7.2,-5.2,1.15);plant(7.2,-5.2,1.05);plant(7.2,5.2,.85);
   art(-7.78,2.3,2.4,Math.PI/2,index+1);bookshelf(7.62,0,-Math.PI/2);
@@ -145,7 +145,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
     loop=[[-4.2,-2.7],[3.6,-2.7],[3.6,2.4],[-4.2,2.4]];
   }else{
     // dept, director and ops share the "focus desk" at (0,-3.3) used by the close-up preset
-    const main=workstation(0,-3.3,0,{dual:kind!=='director'});if(main.person)seated.push(main.person);
+    const main=workstation(0,-3.3,0,{dual:kind!=='director'});if(main.person){seated.push(main.person);focusPerson=main.person}
     if(kind==='director')display(-3.6,2.2,-5.85,0,3,1.68);
     else for(const dx of [-4.6,4.6]){const ws=workstation(dx,-3.2,0);if(ws.person)seated.push(ws.person)}
     if(kind==='ops'){for(let r=0;r<2;r++)for(let c=0;c<3;c++)display(-7.7,1.5+r*1.5,-3.4+c*2.75,Math.PI/2,2.6,1.4)}
@@ -192,13 +192,14 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   setView('room');view.target.copy(goal.target);Object.assign(view,{distance:goal.distance,yaw:goal.yaw,pitch:goal.pitch});
   const place=()=>{const cp=Math.cos(view.pitch);camera.position.set(view.target.x+Math.sin(view.yaw)*cp*view.distance,view.target.y+Math.sin(view.pitch)*view.distance,view.target.z+Math.cos(view.yaw)*cp*view.distance);camera.lookAt(view.target)};place();
   const ray=new THREE.Raycaster(),headPos=new THREE.Vector3();
+  if(focusPerson)focusPerson.hideInDesk=true;
   let lastT=0;
   const update=t=>{
     const dt=Math.min(.25,Math.max(0,t-lastT));lastT=t;const k=1-Math.exp(-dt*4.5);view.target.lerp(goal.target,k);view.distance+=(goal.distance-view.distance)*k;view.pitch+=(goal.pitch-view.pitch)*k;view.yaw+=(goal.yaw-view.yaw)*k;place();
     for(const w of walls){const c=w.axis==='x'?camera.position.x:camera.position.z;w.g.visible=w.sign>0?c<w.edge-.15:c>w.edge+.15}
     seated.forEach((p,i)=>{p.type(t+i*.7,(activity.active||activity.total)?1:.35);
       // hide a figure the close-up camera would pass through (over-the-shoulder desk view)
-      p.root.getWorldPosition(headPos);headPos.y+=1.15;p.root.visible=camera.position.distanceTo(headPos)>.75});
+      p.root.getWorldPosition(headPos);headPos.y+=1.15;p.root.visible=!(p.hideInDesk&&current==='desk')&&camera.position.distanceTo(headPos)>1.3});
     walkers.forEach(w=>w.update(t));
     standers.forEach(p=>(activity.review?p.gesture(t):p.idle(t)));
     const tick=Math.floor(t*2);if(tick!==screenTick){screenTick=tick;drawScreens(t)}
