@@ -145,3 +145,19 @@ test('AI usage endpoint requires manager role',async()=>{
   assert.equal((await t.call('ai/usage',{session:member})).status,403);
   assert.equal((await t.call('ai/usage')).status,401);
 });
+
+test('delete requires manager (admin for employees/budget), blocks projects with tasks and is audited',async()=>{
+  const t=await withOwner();
+  await t.call('users',{method:'POST',session:t.owner,body:{email:'mem@example.test',name:'Mem',role:'member',password:'member-password-1'}});
+  const member=(await t.login('mem@example.test','member-password-1')).session;
+  const task=await t.call('tasks',{method:'POST',session:member,body:{title:'Việc tạm'}});
+  assert.equal((await t.call('tasks/'+task.data.id,{method:'DELETE',session:member})).status,403);
+  const project=await t.call('projects',{method:'POST',session:t.owner,body:{name:'Dự án A'}});
+  await t.call('tasks/'+task.data.id,{method:'PATCH',session:t.owner,body:{project_id:project.data.id}});
+  assert.equal((await t.call('projects/'+project.data.id,{method:'DELETE',session:t.owner})).status,409);
+  assert.equal((await t.call('tasks/'+task.data.id,{method:'DELETE',session:t.owner})).status,200);
+  assert.equal((await t.call('tasks/'+task.data.id,{method:'DELETE',session:t.owner})).status,404);
+  assert.equal((await t.call('projects/'+project.data.id,{method:'DELETE',session:t.owner})).status,200);
+  const audit=t.env.DB.raw.prepare("SELECT entity FROM v3_audit WHERE action='delete' ORDER BY entity").all().map(r=>r.entity);
+  assert.deepEqual(audit,['projects','tasks']);
+});

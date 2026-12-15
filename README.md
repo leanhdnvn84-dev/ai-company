@@ -1,6 +1,6 @@
 # AI COMPANY 3D V3 Professional
 
-Rà soát nâng cấp mới nhất: [docs/UPGRADE-V3-2026-12-11.md](docs/UPGRADE-V3-2026-12-11.md). Hạn mức AI và đặt lại mật khẩu: [docs/AI-QUOTA-PASSWORD-RESET.md](docs/AI-QUOTA-PASSWORD-RESET.md).
+Rà soát nâng cấp mới nhất: [docs/UPGRADE-V3-2026-12-11.md](docs/UPGRADE-V3-2026-12-11.md). Hạn mức AI và đặt lại mật khẩu: [docs/AI-QUOTA-PASSWORD-RESET.md](docs/AI-QUOTA-PASSWORD-RESET.md). Giao diện 1 trang, phòng sang trọng, cận cảnh bàn làm việc: [docs/UI-REVIEW-2026-12-15.md](docs/UI-REVIEW-2026-12-15.md).
 
 > V3 đang được dựng lại trong repo này từ website V2 công khai. Commit V2 gốc (`e5085ab`) chỉ chứa README, không chứa `public/index.html`, Worker hoặc `schema.sql` như mô tả bên dưới. Bản sao Git gốc: `/workspace/ai-company-v2-original.bundle`.
 
