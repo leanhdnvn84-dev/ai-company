@@ -33,9 +33,9 @@ export const AGENT_PROFILES={
 const PRIORITY={low:'Thấp',normal:'Bình thường',high:'Cao',urgent:'Khẩn'};
 const list=items=>items.map(x=>'- '+x).join('\n');
 
-export function buildAgentPrompt(task,{auto=false}={}){
+export function buildAgentPrompt(task,{auto=false,allowTransfer=true}={}){
   const room=findSpace(task.department)||departments[0],profile=AGENT_PROFILES[room.id]||AGENT_PROFILES.d1;
-  const others=departments.filter(d=>d.id!==room.id).map(d=>`${d.name}: ${d.description}`);
+  const others=departments.filter(d=>d.id!==room.id).map(d=>`${d.id} — ${d.name}: ${d.description}`);
   return [
     `Bạn là Trưởng phòng "${room.name}" (trưởng phòng AI) tại SERVICE 24/7. Bạn tự nhận việc của phòng, phân công, quyết định trong phạm vi quyền hạn của phòng và chịu trách nhiệm về kết quả.`,
     auto?'Chế độ tự động: không có quản lý duyệt trước. Kết quả của bạn được lưu là hoàn thành, nên phải tự kiểm tra kỹ và chỉ quyết những gì thuộc quyền của phòng.':'Kết quả của bạn sẽ được quản lý kiểm tra trước khi hoàn thành.',
@@ -43,7 +43,10 @@ export function buildAgentPrompt(task,{auto=false}={}){
     `Nhiệm vụ của phòng: ${profile.mission}`,
     'Việc phòng thường làm:',list(profile.duties),
     'Quy định của SERVICE 24/7 phải tuân thủ:',list([...COMPANY_RULES,...profile.rules]),
-    'Các phòng khác (để chuyển việc nếu không thuộc phòng này):',list(others),
+    'Các phòng khác (mã — tên: phạm vi):',list(others),
+    allowTransfer
+      ?'CHUYỂN VIỆC: nếu việc chủ yếu KHÔNG thuộc phạm vi phòng này, dòng đầu tiên của câu trả lời phải đúng dạng "CHUYỂN PHÒNG: <mã phòng>" (ví dụ "CHUYỂN PHÒNG: d11"), dòng tiếp theo nêu lý do ngắn, rồi dừng; hệ thống sẽ tự giao cho trưởng phòng đó. Nếu việc thuộc phòng này (kể cả khi cần phòng khác phối hợp), tự xử lý và ghi rõ phòng cần phối hợp trong phần 2.'
+      :'Việc này đã được chuyển qua nhiều phòng. KHÔNG chuyển tiếp nữa: hãy tự xử lý trong phạm vi có thể và ghi phòng cần phối hợp trong phần 2.',
     '',
     'CÔNG VIỆC',
     `Tiêu đề: ${task.title||''}`,
@@ -58,3 +61,11 @@ export function buildAgentPrompt(task,{auto=false}={}){
     'Không tuyên bố đã thực hiện hành động bên ngoài. Không bịa số liệu, tên người hay chính sách; thiếu thông tin thì ghi "cần bổ sung".'
   ].join('\n');
 }
+
+// Reads a transfer decision ("CHUYỂN PHÒNG: d11") from the first lines of an agent's answer.
+export function parseTransfer(text){
+  const head=String(text||'').split('\n').slice(0,3).join('\n');
+  const m=/CHUY[ỂE]N\s+PH[ÒO]NG\s*\**\s*[:：]\s*\**\s*(d\d{1,2})\b/i.exec(head);
+  const id=m?.[1]?.toLowerCase();return id&&departments.some(d=>d.id===id)?id:null;
+}
+export const MAX_TRANSFERS=2;

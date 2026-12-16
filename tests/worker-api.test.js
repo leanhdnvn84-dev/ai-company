@@ -7,7 +7,7 @@ import worker,{aiLimits,extractUsage,quotaDecision,resetRefusal,usageWindow} fro
 // Minimal D1 stand-in backed by node:sqlite so the real SQL in worker.js runs.
 function d1(){
   const db=new DatabaseSync(':memory:');
-  for(const file of ['0001_v3.sql','0002_ai_usage.sql','0003_employee_gender.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+  for(const file of ['0001_v3.sql','0002_ai_usage.sql','0003_employee_gender.sql','0004_settings.sql','0005_ai_output.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
   const statement=(sql,args=[])=>({
     bind:(...values)=>statement(sql,values.map(v=>v===undefined?null:v)),
     first:async()=>db.prepare(sql).get(...args)??null,
@@ -172,4 +172,29 @@ test('employees store gender (Nam/Nữ) and reject other values',async()=>{
   assert.equal((await t.call('employees/'+none.data.id,{method:'PATCH',session:t.owner,body:{gender:'male'}})).status,200);
   const rows=(await t.call('employees',{session:t.owner})).data;
   assert.deepEqual(rows.map(r=>[r.name,r.gender]).sort(),[['Lan','female'],['Minh','male']]);
+});
+
+const say=text=>({body:{output:[{content:[{type:'output_text',text}]}],usage:{input_tokens:10,output_tokens:5}}});
+test('agent transfers a task that belongs to another department, and every run stays in history',async()=>{
+  const t=await withOwner();const taskId=await approvedTask(t);
+  const mock=mockOpenAI([say('CHUYỂN PHÒNG: d11\nTin nghi lừa đảo thuộc Kiểm duyệt.'),say('## 1. Phân tích\nĐúng phòng Kiểm duyệt.')]);
+  try{
+    const first=await t.call('ai/run',{method:'POST',session:t.owner,body:{taskId,provider:'openai'}});
+    assert.equal(first.status,200);assert.deepEqual(first.data.transferred,{from:'d2',to:'d11'});
+    let task=(await t.call('tasks',{session:t.owner})).data.find(r=>r.id===taskId);
+    assert.equal(task.department,'d11');assert.equal(task.status,'pending');assert.equal(task.result,'');
+    const second=await t.call('ai/run',{method:'POST',session:t.owner,body:{taskId,provider:'openai'}});
+    assert.equal(second.status,200);assert.equal(second.data.transferred,undefined);assert.equal(second.data.status,'review');
+    const history=(await t.call('ai/history?taskId='+taskId,{session:t.owner})).data;
+    assert.equal(history.length,2);assert.deepEqual(history.map(h=>h.department),['d11','d2']);assert.match(history[1].output,/CHUYỂN PHÒNG: d11/);
+  }finally{mock.restore()}
+});
+test('transfers stop after the limit so agents cannot pass a task around forever',async()=>{
+  const t=await withOwner();const taskId=await approvedTask(t);
+  const mock=mockOpenAI([say('CHUYỂN PHÒNG: d11'),say('CHUYỂN PHÒNG: d2'),say('CHUYỂN PHÒNG: d11\nvẫn muốn chuyển')]);
+  try{
+    for(let i=0;i<2;i++)assert.ok((await t.call('ai/run',{method:'POST',session:t.owner,body:{taskId,provider:'openai'}})).data.transferred);
+    const third=await t.call('ai/run',{method:'POST',session:t.owner,body:{taskId,provider:'openai'}});
+    assert.equal(third.data.transferred,undefined);assert.equal(third.data.status,'review');
+  }finally{mock.restore()}
 });

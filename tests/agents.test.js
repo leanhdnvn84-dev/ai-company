@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildAgentPrompt,AGENT_PROFILES} from '../src/agents.js';
+import {buildAgentPrompt,AGENT_PROFILES,parseTransfer} from '../src/agents.js';
 import {departments} from '../src/model.js';
 
 test('every department has an agent profile',()=>{for(const d of departments)assert.ok(AGENT_PROFILES[d.id]?.mission,d.id)});
@@ -18,4 +18,13 @@ test('auto mode prompt makes the agent the department head and finalizes',()=>{
   const p=buildAgentPrompt({title:'Viết bài quảng cáo',department:'d6',priority:'normal'},{auto:true});
   assert.match(p,/Trưởng phòng "Marketing & Tăng trưởng"/);assert.match(p,/Chế độ tự động/);assert.match(p,/vượt quyền phải báo Ban Giám đốc/);
   const manual=buildAgentPrompt({title:'x',department:'d6'});assert.match(manual,/quản lý kiểm tra/);assert.doesNotMatch(manual,/Chế độ tự động/);
+});
+test('parseTransfer reads only a valid department code from the first lines',()=>{
+  assert.equal(parseTransfer('CHUYỂN PHÒNG: d11\nlý do'),'d11');
+  assert.equal(parseTransfer('**CHUYỂN PHÒNG:** D7'),'d7');
+  assert.equal(parseTransfer('CHUYỂN PHÒNG: d99'),null);
+  assert.equal(parseTransfer('1\n2\n3\nCHUYỂN PHÒNG: d11'),null);
+  assert.equal(parseTransfer('Việc này đúng phòng.'),null);
+  assert.match(buildAgentPrompt({title:'x',department:'d6'}),/CHUYỂN PHÒNG: <mã phòng>/);
+  assert.match(buildAgentPrompt({title:'x',department:'d6'},{allowTransfer:false}),/KHÔNG chuyển tiếp/);
 });

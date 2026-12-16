@@ -227,3 +227,12 @@ body.panel-open .office-zoom{margin-right:calc(min(420px,100% - 120px) + 14px)}
 .ai-auto input{width:auto!important;margin:0!important;accent-color:#e3c27a}
 .ai-auto input{flex:none}
 .data-tools .ai-auto input{flex:none!important;min-width:0!important;width:16px!important;height:16px;padding:0}
+
+.result-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}
+.result-meta b{font-size:15px;margin-right:6px}
+.result-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-bottom:10px}
+.result-bar label{margin:0!important;min-width:280px}
+.result-bar select{margin-top:4px!important}
+.result-bar .spacer{flex:1}
+.result-bar .model-note{margin:0 0 8px}
+#editor.reading .result-bar button{width:auto}

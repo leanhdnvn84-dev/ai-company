@@ -78,9 +78,9 @@ const act=(name,label,cls='')=>`<button class="act ${cls}" data-act="${name}">${
 const crud=(editRole,deleteRole)=>(can(editRole)?act('edit','Sửa'):'')+(can(deleteRole)?act('delete','Xóa','danger'):'');
 const renderers={
   tasks:r=>{const s=statusKey(r.status),actions=[];
-    if(s==='review')actions.push(act('result','Xem kết quả','main'));
-    else if(s!=='completed'){if(r.review_status!=='approved'&&can('manager'))actions.push(act('approve','Phê duyệt','main'));if(r.review_status==='approved'&&online&&(can('manager')||aiAuto.active&&can('member')))actions.push(act('ai',aiAuto.active?'Trưởng phòng AI làm':'Chạy AI','main'));if(s==='pending'&&can('member'))actions.push(act('start','Bắt đầu'));if(s==='active'&&can('member'))actions.push(act('submit','Gửi kiểm tra'))}
-    return card(esc(r.title),r.description?esc(String(r.description).slice(0,140)):'',`<button class="chip" data-act="room">⌂ ${esc(dept(r.department))}</button><span class="chip s-${s}">${STATUS[s]}</span><span class="chip ${r.review_status==='approved'?'ok':'warn'}">${REVIEW[r.review_status]||'Cần duyệt'}</span>${r.priority&&r.priority!=='normal'?`<span class="chip danger">${PRIORITY[r.priority]||esc(r.priority)}</span>`:''}<span class="chip">${when(r.created_at||r.createdAt)}</span>`,actions.join('')+crud('member','manager'),r.id)},
+    if(s==='review'||s==='completed')actions.push(act('result','Xem kết quả',s==='review'?'main':''));
+    if(s!=='review'&&s!=='completed'){if(r.review_status!=='approved'&&can('manager'))actions.push(act('approve','Phê duyệt','main'));if(r.review_status==='approved'&&online&&(can('manager')||aiAuto.active&&can('member')))actions.push(act('ai',aiAuto.active?'Trưởng phòng AI làm':'Chạy AI','main'));if(s==='pending'&&can('member'))actions.push(act('start','Bắt đầu'));if(s==='active'&&can('member'))actions.push(act('submit','Gửi kiểm tra'))}
+    return card(esc(r.title),r.description?esc(String(r.description).slice(0,140)):'',`<button class="chip" data-act="room">⌂ ${esc(dept(r.department))}</button><span class="chip s-${s}">${STATUS[s]}</span>${r.result?'<span class="chip ok">✦ Có kết quả AI</span>':''}<span class="chip ${r.review_status==='approved'?'ok':'warn'}">${REVIEW[r.review_status]||'Cần duyệt'}</span>${r.priority&&r.priority!=='normal'?`<span class="chip danger">${PRIORITY[r.priority]||esc(r.priority)}</span>`:''}<span class="chip">${when(r.created_at||r.createdAt)}</span>`,actions.join('')+crud('member','manager'),r.id)},
   projects:r=>card(esc(r.name),esc(r.description),`<span class="chip">${esc(r.status||'active')}</span><span class="chip">${state.tasks.filter(t=>t.project_id===r.id).length} công việc</span><span class="chip">${when(r.created_at)}</span>`,(can('manager')?act('plan','Tạo kế hoạch','main'):'')+act('report','Báo cáo')+crud('manager','manager'),r.id),
   employees:r=>card(esc(r.name),esc(r.email),`<span class="chip">${esc(r.role)}</span>${r.gender==='female'?'<span class="chip">Nữ</span>':r.gender==='male'?'<span class="chip">Nam</span>':''}<button class="chip" data-act="room">⌂ ${esc(dept(r.department))}</button><span class="chip ${r.status==='active'?'ok':''}">${r.status==='active'?'Đang làm việc':esc(r.status)}</span>`,crud('admin','admin'),r.id),
   documents:r=>card(esc(r.title),esc(String(r.content||'').slice(0,160)),`<span class="chip">Cập nhật ${when(r.updated_at||r.created_at)}</span>`,act('view','Xem')+crud('member','manager'),r.id),
@@ -146,11 +146,15 @@ async function runAI(task){
   const provider=useDefault?settings.defaultProvider:await choose('Chọn nhà cung cấp AI',ready,'Mỗi lượt tính vào hạn mức AI của hệ thống. Quản trị viên có thể đặt nhà cung cấp mặc định ở tab Hạn mức AI.');if(!provider)return;
   let model;if(provider==='gemini'){const models=await api('ai/models');if(!models.length)throw Error('Khóa Google chưa có model hỗ trợ tạo nội dung');const preferred=['gemini-2.5-flash-lite','gemini-2.5-flash'].find(id=>models.some(m=>m.id===id));model=useDefault?(preferred||models[0].id):await choose('Chọn model Gemini',models.map(m=>[m.id,`${m.name} (${m.id})`]),'Một số model có thể tính phí. Kiểm tra hạn mức trong Google AI Studio.',preferred);if(!model)return}
   if(aiRunning.has(task.id))return toast('AI đang xử lý việc này, chờ chút...');aiRunning.add(task.id);const started=Date.now(),label=`${AI_NAMES[provider]}${useDefault?' (mặc định)':''}`;
-  const tick=()=>{const t=document.querySelector('#toast');if(!t)return;clearTimeout(toast.timer);t.textContent=`${label} đang xử lý “${task.title}”… ${Math.round((Date.now()-started)/1000)} giây (thường 30–60 giây, đừng tải lại trang)`;t.classList.add('show')};
+  const tick=()=>{const t=document.querySelector('#toast');if(!t)return;clearTimeout(toast.timer);t.textContent=`Trưởng phòng ${dept(task.department)} (${label}) đang xử lý “${task.title}”… ${Math.round((Date.now()-started)/1000)} giây (thường 30–60 giây, đừng tải lại trang)`;t.classList.add('show')};
   tick();const timer=setInterval(tick,1000);document.querySelectorAll(`[data-id="${CSS.escape(task.id)}"] [data-act="ai"]`).forEach(b=>{b.disabled=true;b.textContent='Đang chạy…'});
   try{const run=await api('ai/run',{method:'POST',body:JSON.stringify({taskId:task.id,provider,model})});clearInterval(timer);
-    toast(`AI đã làm xong · ${Number((run.usage?.input||0)+(run.usage?.output||0)).toLocaleString('vi-VN')} token · mở kết quả để kiểm tra`);await refresh();
-    showTaskResult(state.tasks.find(r=>r.id===task.id)||{...task,result:run.result,status:'review'})}
+    if(run.transferred){await refresh();const moved=state.tasks.find(r=>r.id===task.id)||{...task,department:run.transferred.to,status:'pending',result:''};
+      toast(`Trưởng phòng ${dept(run.transferred.from)} chuyển việc sang ${dept(run.transferred.to)}`);
+      if(aiAuto.active){aiRunning.delete(task.id);clearInterval(timer);setTimeout(()=>runAI(moved).catch(e=>toast(e.message)),1500);return}
+      return showTaskResult(moved)}
+    toast(`AI đã làm xong · ${Number((run.usage?.input||0)+(run.usage?.output||0)).toLocaleString('vi-VN')} token`);await refresh();
+    showTaskResult(state.tasks.find(r=>r.id===task.id)||{...task,result:run.result,status:run.status})}
   finally{clearInterval(timer);aiRunning.delete(task.id)}
 }
 const aiRunning=new Set();
@@ -170,7 +174,28 @@ function md(text){const inline=x=>x.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replac
     else if(!line.trim())close();
     else{close();html+=`<p>${inline(line)}</p>`}}
   close();return html}
-function showTaskResult(task){useEditor('Kiểm tra kết quả',`<p><b>${esc(task.title)}</b></p><div class="result-content md">${md(task.result||'Chưa có kết quả')}</div>${can('manager')?'':'<p class="model-note">Cần quản lý xác nhận hoàn thành.</p>'}<button type="button" class="ghost" id="rework" style="margin-top:12px">↺ Trả lại để làm tiếp</button>`,can('manager')?'Xác nhận hoàn thành':'',async()=>{await updateRow('tasks',task,{status:'completed'},'Đã xác nhận hoàn thành');closeEditor()});document.querySelector('#rework').onclick=async()=>{try{await updateRow('tasks',task,{status:'active'},'Đã trả lại công việc');closeEditor()}catch(e){toast(e.message)}}}
+function showTaskResult(task){
+  const canRun=online&&user&&task.review_status==='approved'&&(can('manager')||aiAuto.active&&can('member')),review=statusKey(task.status)==='review';
+  const fields=`<p class="result-meta"><b>${esc(task.title)}</b><span class="chip">⌂ ${esc(dept(task.department))}</span><span class="chip s-${statusKey(task.status)}">${STATUS[statusKey(task.status)]}</span></p>
+    <div class="result-bar"><label>Lần chạy<select id="run-pick"><option value="">Kết quả hiện tại</option></select></label><span id="run-info" class="model-note"></span><span class="spacer"></span><button type="button" class="ghost" id="copy-result">Sao chép</button>${canRun?'<button type="button" class="ghost" id="rerun">↻ Chạy lại</button>':''}<button type="button" class="ghost" id="rework">↺ Trả lại để làm tiếp</button></div>
+    <div class="result-content md" id="result-body">${md(task.result||'Chưa có kết quả. Xem các lần chạy trước trong ô "Lần chạy".')}</div>`;
+  useEditor('Kết quả công việc',fields,review&&can('manager')?'Xác nhận hoàn thành':'',async()=>{await updateRow('tasks',task,{status:'completed'},'Đã xác nhận hoàn thành');closeEditor()});
+  let shown=task.result||'';const body=document.querySelector('#result-body'),info=document.querySelector('#run-info'),pick=document.querySelector('#run-pick');
+  document.querySelector('#copy-result').onclick=async()=>{try{await navigator.clipboard.writeText(shown);toast('Đã sao chép kết quả')}catch{toast('Trình duyệt không cho sao chép')}};
+  document.querySelector('#rework').onclick=async()=>{try{await updateRow('tasks',task,{status:'active'},'Đã trả lại công việc');closeEditor()}catch(e){toast(e.message)}};
+  const rerun=document.querySelector('#rerun');if(rerun)rerun.onclick=()=>{closeEditor();runAI(task).catch(e=>toast(e.message))};
+  if(!(online&&user))return;
+  api('ai/history?taskId='+encodeURIComponent(task.id)).then(runs=>{
+    if(!runs.length){info.textContent='Chưa có lần chạy AI nào được lưu.';return}
+    const label=r=>{const to=r.status==='ok'&&r.output?/CHUY[ỂE]N\s+PH[ÒO]NG\s*\**\s*[:：]\s*\**\s*(d\d{1,2})/i.exec(r.output.split('\n').slice(0,3).join('\n'))?.[1]:null;
+      return `${when(r.created_at)} · ${r.department?dept(r.department):'?'}${to?` → chuyển ${dept(to.toLowerCase())}`:''} · ${r.status==='ok'?'xong':r.status==='error'?'lỗi':'đang chạy'}`};
+    pick.innerHTML=`<option value="">Kết quả hiện tại</option>`+runs.map((r,k)=>`<option value="${k}">${esc(label(r))}</option>`).join('');
+    info.textContent=`${runs.length} lần chạy được lưu`;
+    pick.onchange=()=>{const r=runs[Number(pick.value)];if(pick.value===''||!r){shown=task.result||'';body.innerHTML=md(shown||'Chưa có kết quả.');info.textContent=`${runs.length} lần chạy được lưu`;return}
+      shown=r.output||r.error||'';body.innerHTML=r.output?md(r.output):`<p>${r.status==='error'?'Lỗi: '+esc(r.error):'Lần chạy này chưa có nội dung.'}</p>`;
+      info.textContent=`${esc(r.provider)} ${esc(r.model||'')} · ${Number(r.input_tokens+r.output_tokens).toLocaleString('vi-VN')} token${r.actor?` · ${r.actor}`:' · tự động'}`};
+    if(!task.result){pick.value='0';pick.onchange()}
+  }).catch(()=>{info.textContent='Không tải được lịch sử chạy.'})}
 function showDocument(doc){useEditor(doc.title,`<div class="result-content md">${md(doc.content||'')||'Trống'}</div>`,'',async()=>{})}
 async function planProject(project){if(!online||!user)return toast('Đăng nhập D1 để tạo kế hoạch dự án');if(!confirm(`Tạo 5 công việc cho dự án “${project.name}”?`))return;await api('projects/'+project.id+'/plan',{method:'POST'});tab='tasks';await refresh();toast('Đã tạo kế hoạch 5 giai đoạn để phê duyệt')}
 async function showProjectReport(project){if(!online||!user)return toast('Đăng nhập D1 để xem báo cáo');const report=await api('projects/'+project.id+'/report');const s=report.summary;useEditor('Báo cáo · '+project.name,`<div class="result-content"><p>Tiến độ: <b>${s.progress}%</b> · ${s.completed}/${s.total} công việc hoàn thành</p><p>Chờ kiểm tra: ${s.review} · Chưa hoàn thành: ${s.pending}</p><p>Thu: ${money(s.income)} · Chi: ${money(s.expense)} · Còn lại: ${money(s.balance)}</p><hr>${report.tasks.map(t=>`<p>${esc(t.title)} · ${esc(dept(t.department))} · ${STATUS[statusKey(t.status)]}</p>`).join('')||'<p>Chưa có công việc.</p>'}</div>`,'Đóng',async()=>closeEditor())}
