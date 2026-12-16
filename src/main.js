@@ -139,7 +139,7 @@ async function rowAction(name,row){
 }
 async function updateRow(kind,row,patch,message){if(online&&!user)return toast('Cần đăng nhập');if(online)await api(`${kind}/${row.id}`,{method:'PATCH',body:JSON.stringify(patch)});else{Object.assign(state[kind].find(x=>x.id===row.id)||{},patch,{updated_at:new Date().toISOString()});saveState(state)}await refresh();toast(message)}
 async function removeRow(row){const name=row.title||row.name||row.email||'mục này';if(!confirm(`Xóa “${name}”? Thao tác không hoàn tác được.`))return;if(online)await api(`${tab}/${row.id}`,{method:'DELETE'});else{state[tab]=(state[tab]||[]).filter(x=>x.id!==row.id);saveState(state)}await refresh();toast('Đã xóa')}
-const AI_NAMES={claude:'Anthropic Claude',openai:'OpenAI',gemini:'Google Gemini'};
+const AI_NAMES={claude:'Anthropic Claude',deepseek:'DeepSeek',openai:'OpenAI',gemini:'Google Gemini'};
 async function runAI(task){
   const settings=await api('ai/settings'),cfg=settings.configured||{},useDefault=!!(settings.defaultProvider&&cfg[settings.defaultProvider]);
   const ready=Object.entries(AI_NAMES).filter(([k])=>cfg[k]);if(!ready.length)throw Error('Chưa cài khóa API nào trên Worker. Xem tab Hạn mức AI.');

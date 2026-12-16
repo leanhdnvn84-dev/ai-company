@@ -198,3 +198,17 @@ test('transfers stop after the limit so agents cannot pass a task around forever
     assert.equal(third.data.transferred,undefined);assert.equal(third.data.status,'review');
   }finally{mock.restore()}
 });
+test('DeepSeek runs through the chat completions format and reports clear errors',async()=>{
+  const t=await withOwner({DEEPSEEK_API_KEY:'ds-test'});const taskId=await approvedTask(t);
+  let seen;const original=globalThis.fetch;
+  globalThis.fetch=async(url,opts)=>{seen={url:String(url),opts};return new Response(JSON.stringify({choices:[{message:{content:'## 1. Phân tích\nĐúng phòng.'},finish_reason:'stop'}],usage:{prompt_tokens:120,completion_tokens:80}}),{status:200})};
+  try{
+    const run=await t.call('ai/run',{method:'POST',session:t.owner,body:{taskId,provider:'deepseek'}});
+    assert.equal(run.status,200);assert.match(run.data.result,/Đúng phòng/);assert.deepEqual(run.data.usage,{input:120,output:80});
+    assert.equal(seen.url,'https://api.deepseek.com/chat/completions');assert.equal(seen.opts.headers.authorization,'Bearer ds-test');
+    const body=JSON.parse(seen.opts.body);assert.equal(body.model,'deepseek-flash');assert.equal(body.messages[0].role,'user');
+    globalThis.fetch=async()=>new Response(JSON.stringify({error:{message:'Insufficient Balance'}}),{status:402});
+    const broke=await t.call('ai/run',{method:'POST',session:t.owner,body:{taskId,provider:'deepseek'}});
+    assert.match(broke.data.error,/hết số dư/);
+  }finally{globalThis.fetch=original}
+});
