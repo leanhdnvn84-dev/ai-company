@@ -84,7 +84,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     tagDraw(P);allPeople.push(P);return P;
   }
   // technical departments wear the teal work uniform; standing staff carry a tablet, walkers a toolbox
-  const TECH_DEPTS=new Set(['d4','d5','d12']);
+  const TECH_DEPTS=new Set(['d5','d8']); // field staff: home-service technicians and movers
   function newPerson(dept,status,extra){
     const f=rnd()<.48,mode=extra?.mode;
     const look=TECH_DEPTS.has(DEPTS[dept]?.id)?{uniform:'tech',tablet:mode==='stand',toolbox:mode==='walk'||(mode==='stand'&&rnd()<.5)}:undefined;
@@ -139,7 +139,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     mesh(cyl(.04,.035,.1,12),M('#f2efe8',.3),x+.6,.83,z+.1,par);
   }
   /* ---------- per-department interiors: each room gets its own modern scene ---------- */
-  const FLOORS={d1:'#2a2622',d2:'#e9e4da',d3:'#3a3430',d4:'#2b3138',d5:'#59606a',d6:'#d9d3c8',d7:'#2d3a47',d8:'#8d8576',d9:'#3d3529',d10:'#4a5560',d11:'#5b3d5e',d12:'#20262e'};
+  const FLOORS={d1:'#2a2622',d2:'#e9e4da',d3:'#3a3430',d4:'#2b3138',d5:'#59606a',d6:'#d9d3c8',d7:'#2d3a47',d8:'#8d8576',d9:'#3d3529',d10:'#4a5560',d11:'#3a3f47',d12:'#20262e'};
   function addHeadset(p){p.hasHeadset=true;const m=humanMat('#1b1d22',{rough:.4});const hs=new THREE.Mesh(G('hs',()=>new THREE.TorusGeometry(.1,.008,8,24,Math.PI)),m);hs.position.set(0,.12,-.005);hs.rotation.y=Math.PI/2;p.head.add(hs);
     for(const s of[-1,1]){const cup=new THREE.Mesh(cyl(.028,.028,.02,14),m);cup.rotation.z=Math.PI/2;cup.position.set(s*.092,.11,-.005);p.head.add(cup)}
     const mic=new THREE.Mesh(G('mic',()=>new THREE.CapsuleGeometry(.005,.08,4,8)),m);mic.position.set(.07,.06,.055);mic.rotation.set(0,-.7,1.25);p.head.add(mic)}
@@ -191,14 +191,14 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
       for(const z of[-1.6,1.1])for(const x of[-3,-1,1,3]){station(x,z,true,Math.PI,{headset:true});B(.05,.5,.8,'#7a8796',x+1,1.0,z-.3,.8)}
       scr(2.4,.8,0,1.6,-3.3,0,'#e07a9a');break}
     case 'd8':{ // IT equipment warehouse: labelled racking bays, pallets of monitors / PC cases / printers, pick-pack-scan station
-      [['LAPTOP','#1e4555'],['MÀN HÌNH','#2b5fa8'],['LINH KIỆN','#6a3d76'],['MÁY IN','#3b6e58']].forEach(([t,c],k)=>put(rackBay({width:1.85,seed:k+2,label:t,labelColor:c}),-3.3+k*1.95,0,-2.95));
+      [['ĐỒ GIA DỤNG','#1e4555'],['NỘI THẤT','#2b5fa8'],['THÙNG CARTON','#6a3d76'],['DỤNG CỤ','#3b6e58']].forEach(([t,c],k)=>put(rackBay({width:1.85,seed:k+2,label:t,labelColor:c}),-3.3+k*1.95,0,-2.95));
       put(palletStack({cols:3,rows:2,levels:3,w:.38,h:.28,d:.36,color:'#2b2c31',stripe:'#4fa8e0'}),-3.2,0,-.9);
       put(palletStack({cols:2,rows:2,levels:2,w:.55,h:.42,d:.36,color:'#f2f0ea',stripe:'#7f9cf5'}),-1.7,0,-.9);
       put(palletStack({cols:3,rows:2,levels:2,w:.36,h:.48,d:.38,color:'#22352f',stripe:'#7cc47f'}),-3.2,0,.6);
       put(pallet(),-1.7,0,.6);put(palletJack(),-1.7,0,1.55,Math.PI);
       B(2.2,.06,.8,'#c8b89c',2.6,.85,-.4,.6);for(const s of[-1,1])B(.06,.82,.7,'#9aa3b5',2.6+s*1,.41,-.4,.3,.8);
       put(laptop({screen:'#4fd1c5'}),2,.88,-.45);put(scannerGun(),2.5,.88,-.3);put(printer(),3.2,.88,-.5);put(boxShelfRow(.9,11),2.2,.88,-.1);
-      put(labelSign('ĐÓNG GÓI · XUẤT KHO',{bg:'#c0392b',w:1.4,h:.22}),2.6,1.75,-.85);
+      put(labelSign('ĐIỀU XE · CHUYỂN NHÀ',{bg:'#c0392b',w:1.4,h:.22}),2.6,1.75,-.85);
       stand(-2.4,-1.95,Math.PI,'stand');stand(2.6,.25,Math.PI,'stand');stand(-.6,1.2,-Math.PI/2,'stand');station(3,1.9,true);break}
     case 'd9':{ // finance: paired desks, file cabinets, safe
       station(-2.2,-1.4,true);station(0,-1.4,true);station(-2.2,1.5,true);
@@ -207,10 +207,10 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     case 'd10':{ // HR & training room: trainer at a screen, rows of learners
       scr(3.4,1.3,0,1.38,-3.3,0,'#7f9cf5');stand(-2.1,-2.4,0,'stand');
       for(const z of[-.6,1.2])for(const x of[-2.4,-.8,.8,2.4]){B(1.1,.05,.45,'#f4f1ea',x,.74,z-.5,.4);face(x,z,x,-3.4,'read')}break}
-    case 'd11':{ // Huế branch: royal purple accents, hanging lanterns, tea table
-      for(const[x,c]of[[-3.6,'#c0392b'],[-2.3,'#f2c14e'],[2.3,'#c0392b'],[3.6,'#f2c14e']]){mesh(cyl(.005,.005,.6,4),frameM,x,2.65,-2.4,g,false);const l=mesh(sph(.22),M(c,.6,0,glow(c,.9)),x,2.2,-2.4,g,false);l.scale.set(1,1.3,1)}
+    case 'd11':{ // listing moderation & complaints: review queue on the wall, moderator desks, complaint table
+      scr(3.4,1.2,0,1.4,-3.3,0,'#e56b6b');station(-1.6,-1.4,true);
       B(1.2,.06,.8,'#5d3a24',-2.2,.45,1.4,.4);mesh(cyl(.06,.05,.12,12),M('#f2efe8',.3),-2.2,.54,1.4,g);for(const s of[-1,1])face(-2.2+s*.9,1.4,-2.2,1.4,'read');
-      station(.6,-1.4,true);station(2.8,-1.4,true);B(1.4,.9,.5,'#6a3d76',2.6,.45,2,.5);break}
+      station(.6,-1.4,true);station(2.8,-1.4,true);B(1.4,.9,.5,'#3b404c',2.6,.45,2,.5);break}
     case 'd12':{ // building management: CCTV video wall + control console
       for(let r=0;r<3;r++)for(let c=0;c<5;c++)scr(1.15,.5,-2.4+c*1.2,.72+r*.54,-3.3,0,['#4fc3c8','#7cc47f','#9aa3b5'][(r+c)%3]);
       B(4.6,.08,1,'#1b222d',0,.78,-.9,.4,.4);B(4.6,.7,.08,'#1b222d',0,.4,-.45,.4,.4);

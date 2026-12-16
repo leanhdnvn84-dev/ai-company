@@ -22,7 +22,7 @@ export const ROOM_VIEWS={
 export function createRoomScene(space,index,initialActivity={total:0,review:0},{kind='dept',tasks=[],renderer=null,staff=[]}={}){
   // seated people take the gender of the department's employees, in order; extra seats stay random
   const genders=staff.map(e=>e.gender==='female'?true:e.gender==='male'?false:undefined);let gi=0;
-  const tech=['d4','d5','d12'].includes(space.id);
+  const tech=['d5','d8'].includes(space.id);
   const staffPerson=seed=>createPerson(seed,1,{f:genders[gi++],look:tech?{uniform:'tech'}:undefined});
   const scene=new THREE.Scene();
   const sky=skyTexture();scene.background=sky;
@@ -198,11 +198,11 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
     case 'd6':{const ring=new THREE.Mesh(new THREE.TorusGeometry(.4,.035,10,40),mat('#ffffff',.2,0,'#fff6e0'));ring.position.set(X,1.55,Z);scene.add(ring);cyl(.02,.02,1.5,M.black,X,.75,Z);
       for(const[dx,c]of[[-1.2,'#e07a9a'],[1.1,'#f2c14e']]){const b=sph(.45,mat(c,.9),X+dx,.32,Z+.4);b.scale.set(1.1,.7,1.1)}return true}
     case 'd7':for(const dx of[-.9,.9]){box(1.2,.05,.6,M.cream,X+dx,.74,Z);box(.05,.55,.6,mat('#7a8796',.8),X+dx+.6,1.0,Z);chair(X+dx,Z+.7,Math.PI,M.fabric)}return true;
-    case 'd8':place(rackBay({width:2.6,seed:4,label:'KHO MÁY TÍNH · THIẾT BỊ TIN HỌC',labelColor:'#2b5fa8'}),X,0,Z);place(palletStack({cols:2,rows:2,levels:2,w:.5,h:.4,d:.36,color:'#f2f0ea',stripe:'#7f9cf5'}),X-2.1,0,Z,Math.PI/2);return true;
+    case 'd8':place(rackBay({width:2.6,seed:4,label:'KHO VẬN CHUYỂN · CHUYỂN NHÀ',labelColor:'#2b5fa8'}),X,0,Z);place(palletStack({cols:2,rows:2,levels:2,w:.5,h:.4,d:.36,color:'#f2f0ea',stripe:'#7f9cf5'}),X-2.1,0,Z,Math.PI/2);return true;
     case 'd9':for(const dx of[-.7,0,.7])for(let y=0;y<4;y++)box(.6,.34,.6,mat('#8b929c',.35,.6),X+dx,.18+y*.36,Z);return true;
     case 'd10':display(X-.2,1.6,Z+1.1,Math.PI,2.4,1.3);for(const dx of[-.8,.8])chair(X+dx,Z-.4,0,M.fabric);return true;
-    case 'd11':for(const[dx,c]of[[-.9,'#c0392b'],[0,'#f2c14e'],[.9,'#c0392b']]){cyl(.005,.005,.8,M.black,X+dx,2.6,Z);const l=sph(.24,mat(c,.6,0,c),X+dx,2.05,Z);l.scale.set(1,1.3,1)}
-      box(1.2,.06,.8,M.walnut,X,.45,Z);for(const s of[-1,1])chair(X+s*.9,Z,s<0?Math.PI/2:-Math.PI/2,mat('#6a3d76',.8));return true;
+    case 'd11':display(X,1.6,Z+1.1,Math.PI,2.2,1.2);
+      box(1.2,.06,.8,M.walnut,X,.45,Z);for(const s of[-1,1])chair(X+s*.9,Z,s<0?Math.PI/2:-Math.PI/2,M.fabric);return true;
     case 'd12':for(let r=0;r<2;r++)for(let c=0;c<3;c++)display(X-1+c*1,1.4+r*.62,Z+1.2,Math.PI,.95,.55);box(2.8,.08,.8,M.black,X,.78,Z);return true;
     }
     return false;

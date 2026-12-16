@@ -1,19 +1,20 @@
-// Phòng ban theo lĩnh vực hoạt động công khai của Phi Long Technology (philong.com.vn/gioi-thieu).
+// Phòng ban theo các mảng hoạt động công khai của SERVICE 24/7 (service247.com.vn, service247.com.vn/gioi-thieu):
+// sàn rao vặt, đặt dịch vụ tại nhà với nhà cung cấp đã xác minh, duyệt tin, theo dõi đơn và khiếu nại ở Đà Nẵng.
 // Cơ cấu phòng ban nội bộ là giả định để vận hành app, không phải sơ đồ tổ chức chính thức.
-export const company={name:'Phi Long Technology',legalName:'Công ty TNHH Công nghệ Tin học Phi Long',tagline:'Trung tâm điều hành'};
+export const company={name:'SERVICE 24/7',legalName:'SERVICE 24/7',tagline:'Trung tâm điều hành'};
 export const departments = [
-  ['Ban Giám đốc','Board','Chiến lược, điều phối và phê duyệt'],
-  ['Kinh doanh bán lẻ','Retail','Showroom 152 Hàm Nghi và 52 Nguyễn Văn Linh'],
-  ['Khách hàng doanh nghiệp','B2B','Cơ quan, trường học, bệnh viện, ngân hàng, khu công nghiệp'],
-  ['Giải pháp & Thi công CNTT','Solutions','Mạng, an ninh, viễn thông, phòng net / gaming center'],
-  ['Kỹ thuật & Bảo hành','Service','Bảo hành, sửa chữa, lắp ráp PC'],
-  ['Marketing & TMĐT','Marketing','Website, nội dung, quảng cáo, khuyến mãi'],
-  ['Chăm sóc khách hàng','Care','Hotline / Zalo, phản hồi và khiếu nại'],
-  ['Mua hàng & Kho vận','Supply','Nhập hàng từ hãng, tồn kho, giao hàng'],
-  ['Kế toán – Tài chính','Finance','Ngân sách, công nợ, hóa đơn, báo cáo'],
-  ['Nhân sự – Đào tạo','People','Tuyển dụng, đào tạo, chế độ'],
-  ['Chi nhánh Huế','Huế','Showroom 48 Hùng Vương, TP. Huế'],
-  ['Quản lý tòa nhà','Facilities','Vận hành tòa nhà, mặt bằng, an toàn']
+  ['Ban Giám đốc','Board','Chiến lược, phê duyệt và điều phối toàn sàn'],
+  ['Rao vặt & Chợ phiên','Listings','Mua bán, nhà đất, xe cộ, điện tử – tin học, việc làm'],
+  ['Đối tác & Xác minh','Partners','Duyệt hồ sơ nhà cung cấp, gói giá, ký hợp tác'],
+  ['Kỹ thuật nền tảng','Platform','Website, ứng dụng, máy chủ, bảo mật dữ liệu'],
+  ['Sửa chữa & Dịch vụ tại nhà','HomeService','Điện, nước, máy lạnh, máy giặt, giúp việc, vệ sinh'],
+  ['Marketing & Truyền thông','Marketing','Quảng cáo, SEO, nội dung, khuyến mãi'],
+  ['Tổng đài CSKH 24/7','Care','Hotline, Zalo, hỗ trợ người đăng tin và khách đặt dịch vụ'],
+  ['Vận chuyển – Chuyển nhà','Moving','Chuyển nhà, chuyển văn phòng, giao nhận, bốc xếp'],
+  ['Kế toán – Thanh toán','Finance','Thu phí đối tác, đối soát, hóa đơn, báo cáo'],
+  ['Nhân sự – Đào tạo','People','Tuyển dụng, đào tạo nhân viên và thợ đối tác'],
+  ['Kiểm duyệt & Khiếu nại','Trust','Duyệt tin trước khi hiển thị, khiếu nại, nghiệm thu'],
+  ['Điều phối & Giám sát đơn','Dispatch','Phân công thợ, theo dõi check-in, trạng thái đơn']
 ].map(([name,role,description],i)=>({id:`d${i+1}`,name,role,description}));
 export const defaultState = {projects:[],tasks:[],employees:[],documents:[],events:[],budget:[],activity:[]};
 export function loadState(){try {const value=JSON.parse(localStorage.getItem('aico-v3-state'));return {...structuredClone(defaultState),...value}}catch{return structuredClone(defaultState)}}
@@ -24,23 +25,23 @@ export function createTask(state,{title,department,projectId='',priority='normal
   state.tasks.unshift(task);state.activity.unshift({id:crypto.randomUUID(),at:task.createdAt,text:`Đã tạo việc: ${task.title}`});return task;
 }
 const routing=[
-  [/bảo hành|sửa chữa|sửa máy|lắp ráp|cài đặt|kỹ thuật viên/,'d5'],
-  [/huế|hùng vương/,'d11'],
-  [/tòa nhà|thang máy|điện nước|mặt bằng|cho thuê|phòng cháy/,'d12'],
-  [/doanh nghiệp|dự án|đấu thầu|báo giá|cơ quan|trường học|bệnh viện|ngân hàng/,'d3'],
-  [/mạng|wifi|camera|an ninh|thi công|giải pháp|máy chủ|server|phòng net|gaming center/,'d4'],
-  [/nhập hàng|tồn kho|kho hàng|giao hàng|nhà cung cấp/,'d8'],
-  [/khiếu nại|hỗ trợ|hotline|zalo|đánh giá|phản hồi/,'d7'],
-  [/website|quảng cáo|seo|nội dung|facebook|khuyến mãi|livestream/,'d6'],
-  [/ngân sách|chi phí|doanh thu|công nợ|hóa đơn|thuế|kế toán/,'d9'],
+  [/khiếu nại|nghiệm thu|kiểm duyệt|duyệt tin|tin rác|lừa đảo|vi phạm/,'d11'],
+  [/điều phối|phân công|check-in|lịch hẹn|đơn dịch vụ|đặt lịch/,'d12'],
+  [/chuyển nhà|vận chuyển|chuyển văn phòng|giao nhận|bốc xếp/,'d8'],
+  [/website|ứng dụng|máy chủ|server|lỗi hệ thống|bảo mật|tính năng/,'d4'],
+  [/sửa|bảo trì|máy lạnh|máy giặt|điện nước|thợ điện|giúp việc|vệ sinh|dọn nhà/,'d5'],
+  [/đối tác|nhà cung cấp|xác minh|hồ sơ thợ|gói giá|hợp tác/,'d3'],
+  [/hotline|zalo|tổng đài|hỗ trợ|phản hồi|cskh/,'d7'],
+  [/quảng cáo|seo|nội dung|facebook|khuyến mãi|livestream|truyền thông/,'d6'],
+  [/ngân sách|chi phí|doanh thu|đối soát|thanh toán|hóa đơn|thuế|kế toán|thu phí/,'d9'],
   [/tuyển dụng|nhân viên|đào tạo|lương/,'d10'],
-  [/showroom|bán lẻ|laptop|bán hàng|đơn hàng|khách lẻ/,'d2']
+  [/rao vặt|đăng tin|tin đăng|mua bán|chợ phiên|nhà đất|bất động sản|xe cộ|việc làm/,'d2']
 ];
 export function assignDepartment(text){const s=String(text||'').toLowerCase();return (routing.find(([re])=>re.test(s))||[null,'d1'])[1]}
 // Shared spaces beside the 12 departments. `tasksFrom` decides which tasks their screens show.
 export const sharedSpaces=[
   {id:'a1',name:'Phòng Giám đốc',role:'Director',description:'Giám đốc điều hành, quyết định và phê duyệt cuối cùng',kind:'director',tasksFrom:'d1'},
-  {id:'a2',name:'Phòng họp',role:'Meeting',description:'Họp điều phối giữa các phòng ban và chi nhánh',kind:'meeting',tasksFrom:'review'},
+  {id:'a2',name:'Phòng họp',role:'Meeting',description:'Họp điều phối giữa các phòng ban và đối tác',kind:'meeting',tasksFrom:'review'},
   {id:'a3',name:'Trung tâm điều hành',role:'Operations',description:'Giám sát toàn bộ công việc theo thời gian thực',kind:'ops',tasksFrom:'all'}
 ];
 export const findSpace=id=>departments.find(d=>d.id===id)||sharedSpaces.find(s=>s.id===id)||null;
