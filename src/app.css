@@ -159,6 +159,20 @@ dialog::backdrop{backdrop-filter:blur(5px);background:#030a16ca}
 dialog label{display:block;margin:12px 0 0;color:#bfd9e7;font-size:12px}
 dialog textarea,dialog input,dialog select{width:100%;background:#0a1c2b;border:1px solid #34576b;border-radius:8px;padding:10px;margin-top:6px;resize:vertical}
 .result-content{max-height:50vh;overflow:auto;line-height:1.6;background:#0a1c2b;border:1px solid #34576b;border-radius:8px;padding:12px;font-size:13px}
+/* main editor: 80% of the screen; login/password dialogs stay compact */
+#editor{width:80vw;max-width:80vw;max-height:80vh}
+#editor.compact{width:min(480px,92vw);max-width:92vw}
+#editor:not(.compact):not(.reading) #editor-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));column-gap:16px}
+#editor:not(.compact):not(.reading) #editor-fields>:is(p,div),#editor-fields label:has(textarea){grid-column:1/-1}
+#editor.reading{height:80vh}
+#editor.reading form{display:flex;flex-direction:column;height:100%}
+#editor.reading #editor-fields{flex:1;display:flex;flex-direction:column;min-height:0}
+#editor.reading .result-content{flex:1;max-height:none;min-height:0;font-size:14.5px;padding:18px 22px}
+.result-content.md h3,.result-content.md h4,.result-content.md h5,.result-content.md h6{margin:16px 0 6px;color:#e3c27a;font-size:15px}
+.result-content.md h3{font-size:17px}.result-content.md p{margin:6px 0}.result-content.md ul,.result-content.md ol{margin:6px 0;padding-left:22px}
+.result-content.md li{margin:3px 0}.result-content.md b{color:#fff}.result-content.md code{background:#12324a;padding:1px 5px;border-radius:4px}
+.result-content.md hr{border:0;border-top:1px solid #34576b;margin:12px 0}
+@media (max-width:700px){#editor{width:94vw;max-width:94vw;max-height:90vh}#editor.reading{height:90vh}}
 .model-note{color:#a5bfcc;font-size:12px;line-height:1.5}
 button.link{margin-top:10px;border:0;background:none;text-decoration:underline;padding:4px 0;font-size:12px;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);background:#1d4656;border:1px solid #8cbbba;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;z-index:20;max-width:min(460px,90vw);font-size:13px;box-shadow:0 14px 35px #020a14aa}
@@ -206,3 +220,5 @@ body.panel-open .office-zoom{margin-right:calc(min(420px,100% - 120px) + 14px)}
 .ai-check-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
 .ai-check-row b{min-width:130px}
 .ai-check-row small{color:var(--muted,#9fb0c4);word-break:break-word}
+#editor.reading #rework{align-self:flex-start;width:auto}
+#editor:not(.compact):not(.reading) #editor-fields>label:first-child{grid-column:1/-1}
