@@ -17,9 +17,9 @@ button{cursor:pointer}
 /* ---------- header ---------- */
 .top{position:fixed;top:0;left:0;right:0;z-index:10;min-height:60px;display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid #b39a6a33;background:linear-gradient(100deg,#08141fd9,#0c2130d9);backdrop-filter:blur(12px)}
 .brand{display:flex;align-items:center;gap:11px;min-width:0}
-.logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--gold-2);background:linear-gradient(140deg,#2c434e,#0f2533 55%,#a7874f);border:1px solid #d6b77988;font-size:20px;flex:none}
+.logo{width:36px;height:36px;border-radius:10px;display:block;object-fit:cover;background:#fff;flex:none}
 .brand h1{margin:0;font-size:14px;letter-spacing:.16em;white-space:nowrap}
-.brand h1 span{color:var(--gold)}
+.brand h1 span{color:#fc8823}
 .brand small{display:block;font-size:9px;letter-spacing:.2em;color:var(--muted);font-weight:700;white-space:nowrap}
 .kpis{display:flex;gap:8px;margin:0 auto}
 .kpi{display:flex;align-items:baseline;gap:7px;padding:6px 12px;border:1px solid var(--line);border-top-color:#b69b6888;border-radius:10px;background:linear-gradient(160deg,#132c3b,#0c1d2a)}

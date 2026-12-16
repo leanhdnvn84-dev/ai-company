@@ -23,7 +23,7 @@
 ## Giới hạn đã biết
 
 - Hạn mức là **token**, không phải tiền: mã không chứa bảng giá nên không tự quy đổi chi phí.
-- Hạn mức token được kiểm tra trước lượt gọi, nên một lượt cuối có thể vượt tối đa khoảng (token đầu vào + 1200 token ra).
+- Hạn mức token được kiểm tra trước lượt gọi, nên một lượt cuối có thể vượt tối đa khoảng (token đầu vào + 2000 token ra).
 - Không có giới hạn tần suất cho `recover-owner`; an toàn dựa vào độ dài/ngẫu nhiên của `ADMIN_BOOTSTRAP_TOKEN`.
 - Vẫn chưa có khôi phục qua email cho người dùng thường; admin đặt lại thủ công.
 
