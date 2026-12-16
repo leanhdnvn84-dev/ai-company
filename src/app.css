@@ -198,3 +198,11 @@ body.panel-open .office-zoom{margin-right:calc(min(420px,100% - 120px) + 14px)}
 }
 
 .boot{position:fixed;inset:0;display:grid;place-items:center;color:#8ea0b5;font-size:15px}
+
+.ai-settings{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px}
+.ai-settings label{display:grid;gap:4px;font-size:12px;color:var(--muted,#9fb0c4)}
+.ai-settings select{min-width:210px}
+.ai-check{display:grid;gap:6px;margin-top:8px}
+.ai-check-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.ai-check-row b{min-width:130px}
+.ai-check-row small{color:var(--muted,#9fb0c4);word-break:break-word}
