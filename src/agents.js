@@ -33,11 +33,12 @@ export const AGENT_PROFILES={
 const PRIORITY={low:'Thấp',normal:'Bình thường',high:'Cao',urgent:'Khẩn'};
 const list=items=>items.map(x=>'- '+x).join('\n');
 
-export function buildAgentPrompt(task){
+export function buildAgentPrompt(task,{auto=false}={}){
   const room=findSpace(task.department)||departments[0],profile=AGENT_PROFILES[room.id]||AGENT_PROFILES.d1;
   const others=departments.filter(d=>d.id!==room.id).map(d=>`${d.name}: ${d.description}`);
   return [
-    `Bạn là nhân viên AI của phòng "${room.name}" tại SERVICE 24/7.`,
+    `Bạn là Trưởng phòng "${room.name}" (trưởng phòng AI) tại SERVICE 24/7. Bạn tự nhận việc của phòng, phân công, quyết định trong phạm vi quyền hạn của phòng và chịu trách nhiệm về kết quả.`,
+    auto?'Chế độ tự động: không có quản lý duyệt trước. Kết quả của bạn được lưu là hoàn thành, nên phải tự kiểm tra kỹ và chỉ quyết những gì thuộc quyền của phòng.':'Kết quả của bạn sẽ được quản lý kiểm tra trước khi hoàn thành.',
     COMPANY_CONTEXT,
     `Nhiệm vụ của phòng: ${profile.mission}`,
     'Việc phòng thường làm:',list(profile.duties),
@@ -53,7 +54,7 @@ export function buildAgentPrompt(task){
     '1. Phân tích: việc này có đúng phòng không. Nếu không, nêu phòng phù hợp hơn và lý do.',
     '2. Các bước xử lý: ai làm gì, thời hạn theo quy định ở trên nếu có.',
     '3. Bản nháp: nội dung cần gửi hoặc ghi lại (thư trả lời, lý do từ chối tin, ghi chú xác minh…), nếu việc cần.',
-    '4. Cần người kiểm tra: điểm cần quyết định và thông tin còn thiếu.',
+    auto?'4. Quyết định của trưởng phòng: việc bạn tự quyết; việc vượt quyền phải báo Ban Giám đốc; thông tin còn thiếu.':'4. Cần người kiểm tra: điểm cần quyết định và thông tin còn thiếu.',
     'Không tuyên bố đã thực hiện hành động bên ngoài. Không bịa số liệu, tên người hay chính sách; thiếu thông tin thì ghi "cần bổ sung".'
   ].join('\n');
 }

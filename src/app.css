@@ -222,3 +222,8 @@ body.panel-open .office-zoom{margin-right:calc(min(420px,100% - 120px) + 14px)}
 .ai-check-row small{color:var(--muted,#9fb0c4);word-break:break-word}
 #editor.reading #rework{align-self:flex-start;width:auto}
 #editor:not(.compact):not(.reading) #editor-fields>label:first-child{grid-column:1/-1}
+
+.ai-settings label.ai-auto{display:flex!important;flex-direction:row;justify-content:flex-start;text-align:left;align-items:center;gap:8px;margin:0!important;color:#e3c27a!important;font-size:12.5px!important;flex-basis:100%}
+.ai-auto input{width:auto!important;margin:0!important;accent-color:#e3c27a}
+.ai-auto input{flex:none}
+.data-tools .ai-auto input{flex:none!important;min-width:0!important;width:16px!important;height:16px;padding:0}

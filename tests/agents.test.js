@@ -13,3 +13,9 @@ test('agent prompt names the room, its rules and asks it to check the routing',(
   assert.match(p,/Kiểm duyệt & Xác minh:/);
   assert.doesNotMatch(p,/^- Vận hành đơn & Khiếu nại:/m);
 });
+
+test('auto mode prompt makes the agent the department head and finalizes',()=>{
+  const p=buildAgentPrompt({title:'Viết bài quảng cáo',department:'d6',priority:'normal'},{auto:true});
+  assert.match(p,/Trưởng phòng "Marketing & Tăng trưởng"/);assert.match(p,/Chế độ tự động/);assert.match(p,/vượt quyền phải báo Ban Giám đốc/);
+  const manual=buildAgentPrompt({title:'x',department:'d6'});assert.match(manual,/quản lý kiểm tra/);assert.doesNotMatch(manual,/Chế độ tự động/);
+});
