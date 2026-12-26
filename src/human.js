@@ -56,7 +56,9 @@ const bobShell=()=>geo('bob',()=>new THREE.CylinderGeometry(.118,.112,.17,28,1,t
 
 /**
  * o: {rnd, f (female), skin, hair, hairStyle, iris, glasses, jacket, top, tie, bottom, skirt, height,
- *     uniform:'tech' (teal work jacket + cargo pants with cyan piping), tablet, toolbox}
+ *     uniform:'tech' (teal work jacket + cargo pants with cyan piping), tablet, toolbox,
+ *     outfit:'suit'|'blazer'|'polo'|'vest'|'hoodie'|'shirt' (department look, see uniforms.js), collarColor, pocket, trim,
+ *     badge (lanyard ID card colour), headset, shield, skirtOk, clipboard, folder, laptop, phone}
  * Any field left out is chosen with o.rnd (Math.random by default).
  */
 export function buildHuman(o={}){
@@ -64,15 +66,17 @@ export function buildHuman(o={}){
   const tech=o.uniform==='tech';
   if(tech)o={glasses:rnd()<.12,jacket:TECH.jacket,top:'#eef1f5',tie:false,skirt:false,bottom:TECH.jacket,
     hairStyle:f?pick(rnd,['bun','pony','bob']):pick(rnd,['side','short','side']),...o};
+  const outfit=o.outfit||null;
+  if(outfit&&o.skirt===undefined)o={...o,skirt:f&&o.skirtOk&&rnd()<.5};
   const look={
     skin:o.skin||pick(rnd,LOOKS.skin),hair:o.hair||pick(rnd,LOOKS.hair),iris:o.iris||pick(rnd,LOOKS.iris),
     hairStyle:o.hairStyle||(f?pick(rnd,['long','bob','bun','pony','long']):pick(rnd,['short','short','side','crew'])),
     glasses:o.glasses??rnd()<.22,
     jacket:o.jacket!==undefined?o.jacket:(rnd()<(f?.35:.5)?pick(rnd,LOOKS.jacket):null),
     top:o.top||(rnd()<.55?pick(rnd,LOOKS.shirt):pick(rnd,LOOKS.top)),
-    tie:o.tie??(!f&&rnd()<.35),
+    tie:typeof o.tie==='string'?(f&&outfit!=='shirt'?false:o.tie):(o.tie??(!f&&rnd()<.35)),
     skirt:o.skirt??(f&&rnd()<.5),
-    bottom:o.bottom||(f&&o.skirt!==false?pick(rnd,LOOKS.skirt):pick(rnd,LOOKS.pants)),
+    bottom:o.bottom||(f&&o.skirt!==false?pick(rnd,LOOKS.skirt):pick(rnd,LOOKS.pants)),outfit,
     height:o.height||(f?.95+rnd()*.06:1+rnd()*.06)
   };
   const skin=material(look.skin,{rough:.52,sheen:.55,tint:'#ff8f73'}),hair=material(look.hair,{rough:.7,sheen:.6}),
@@ -107,14 +111,47 @@ export function buildHuman(o={}){
     }
     mesh(block('badge',.045,.014,.004),material('#d7dde3',{rough:.2,metal:.85}),-.068,.36,.13,chest,false);
     mesh(geo('hem',()=>new THREE.CylinderGeometry(.138,.134,.05,28)),rib,0,.02,0,chest).scale.z=.74;
+  }else if(outfit==='vest'){
+    // waistcoat over a shirt: deep V shows the shirt, four buttons, welt pockets
+    mesh(block('shirtV',.09,.22,.01),top,0,.38,.112,chest,false);
+    for(const s of [-1,1]){const e=mesh(block('vedge',.012,.24,.012),jacket,s*.045,.37,.118,chest,false);e.rotation.z=s*.2;mesh(block('welt',.06,.008,.006),jacket,s*.07,.2,.124,chest,false)}
+    for(let k=0;k<4;k++)mesh(ball('btn',.008,8,6),material('#d8d2c4',{rough:.3,metal:.3}),0,.1+k*.055,.123,chest,false);
+  }else if(outfit==='polo'){
+    // polo: contrasting knit collar and a short placket with two buttons
+    const cc=material(o.collarColor||look.top,{rough:.8,sheen:.3});
+    for(const s of [-1,1]){const c=mesh(block('pcol',.07,.035,.014),cc,s*.042,.49,.07,chest,false);c.rotation.set(-.6,s*-.45,s*.28)}
+    mesh(block('placket',.026,.1,.008),top,0,.43,.118,chest,false);
+    for(let k=0;k<2;k++)mesh(ball('btn',.006,8,6),material('#f2efe8',{rough:.3}),0,.41+k*.035,.124,chest,false);
+    mesh(geo('phem',()=>new THREE.CylinderGeometry(.139,.135,.02,28)),cc,0,.0,0,chest,false).scale.z=.74;
+  }else if(outfit==='hoodie'){
+    // hoodie: hood folded behind the neck, drawstrings, kangaroo pocket, ribbed cuffs and hem in the trim colour
+    const tr=material(o.trim||'#4fd1c5',{rough:.5});
+    const hood=mesh(geo('hood',()=>new THREE.TorusGeometry(.085,.035,12,24,Math.PI*1.25)),jacket,0,.5,-.035,chest);hood.rotation.set(Math.PI/2+.5,0,Math.PI*.875);
+    for(const s of [-1,1]){mesh(limb('string',.004,.1),tr,s*.025,.4,.118,chest,false)}
+    mesh(block('kpocket',.17,.09,.012),jacket,0,.12,.125,chest,false);mesh(block('kptrim',.17,.006,.006),tr,0,.165,.131,chest,false);
+    mesh(geo('hhem',()=>new THREE.CylinderGeometry(.139,.135,.04,28)),tr,0,.0,0,chest,false).scale.z=.74;
+  }else if(outfit==='shirt'){
+    mesh(block('placket',.02,.4,.008),top,0,.28,.118,chest,false);
+    for(let k=0;k<4;k++)mesh(ball('btn',.0055,8,6),material('#3a3d44',{rough:.3}),0,.14+k*.08,.124,chest,false);
   }else if(look.jacket){
     mesh(block('shirtV',.085,.2,.01),top,0,.39,.112,chest,false);
     for(const s of [-1,1]){const lp=mesh(block('lapel',.05,.2,.012),jacket,s*.055,.39,.112,chest,false);lp.rotation.z=s*.32;lp.rotation.y=-s*.25}
     for(let k=0;k<2;k++)mesh(ball('btn',.009,8,6),material('#1a1a1a',{rough:.3}),0,.17+k*.08,.121,chest,false);
   }
   mesh(geo('collar',()=>new THREE.TorusGeometry(.05,.012,8,20,Math.PI*1.3)),top,0,.49,.012,chest,false).rotation.set(Math.PI/2,0,Math.PI*.85);
-  if(look.tie){mesh(block('tie',.032,.22,.01),material(pick(rnd,['#7d1f2a','#1f3a6d','#2f2f35','#5a4630']),{rough:.4,sheen:.5}),0,.37,.124,chest,false);mesh(block('knot',.03,.03,.02),material('#7d1f2a'),0,.48,.12,chest,false)}
+  if(look.tie){const tc=typeof look.tie==='string'?look.tie:pick(rnd,['#7d1f2a','#1f3a6d','#2f2f35','#5a4630']);mesh(block('tie',.032,.22,.01),material(tc,{rough:.4,sheen:.5}),0,.37,.124,chest,false);mesh(block('knot',.03,.03,.02),material(tc,{rough:.4,sheen:.5}),0,.48,.12,chest,false)}
   mesh(geo('neck',()=>new THREE.CylinderGeometry(.037,.046,.11,18)),skin,0,.53,0,chest);
+  if(o.pocket&&look.jacket){const pq=mesh(block('psq',.04,.018,.008),material(o.pocket,{rough:.5,sheen:.6}),-.085,.355,.128,chest,false);pq.rotation.z=.08}
+  if(o.badge){
+    // company ID on a lanyard in the department colour: strap from the collar, white card with a coloured band
+    const strap=material(o.badge,{rough:.6});
+    for(const s of [-1,1]){const l=mesh(block('lany',.012,.2,.004),strap,s*.03,.38,.122,chest,false);l.rotation.z=s*-.14}
+    mesh(block('clip',.016,.02,.008),material('#b7bec6',{rough:.3,metal:.8}),0,.275,.127,chest,false);
+    mesh(block('card',.052,.072,.004),material('#f6f7f8',{rough:.3}),0,.225,.129,chest,false);
+    mesh(block('cband',.052,.018,.005),strap,0,.252,.13,chest,false);
+    mesh(block('cphoto',.018,.02,.005),material('#8a96a3',{rough:.5}),-.012,.218,.131,chest,false);
+  }
+  if(o.shield){const sh=mesh(geo('shield',()=>new THREE.CylinderGeometry(.022,.022,.006,6)),material('#c9ced6',{rough:.25,metal:.9}),.07,.37,.124,chest,false);sh.rotation.x=Math.PI/2}
   // ---- head ----
   const head=new THREE.Group();head.position.y=.57;chest.add(head);parts.head=head;
   mesh(headGeo(f),skin,0,.112,-.005,head);
@@ -152,12 +189,15 @@ export function buildHuman(o={}){
   const w=f?.9:1;
   for(const s of [-1,1]){
     const sh=new THREE.Group();sh.position.set(s*.168*w,.445,0);chest.add(sh);
-    mesh(ball('shoulder',.056,20,14),jacket,-s*.012,-.006,0,sh).scale.set(1,.9,.95);
-    mesh(limb('upper',.05,.19),jacket,0,-.14,0,sh);
+    const sleeve=outfit==='vest'?top:jacket;
+    mesh(ball('shoulder',.056,20,14),sleeve,-s*.012,-.006,0,sh).scale.set(1,.9,.95);
+    mesh(limb('upper',.05,.19),sleeve,0,-.14,0,sh);
+    if(outfit==='polo'){const band=mesh(geo('pband',()=>new THREE.CylinderGeometry(.054,.054,.03,16)),material(o.collarColor||look.top,{rough:.8}),0,-.2,0,sh,false)}
     const el=new THREE.Group();el.position.y=-.29;sh.add(el);
-    mesh(limb('fore',.042,.18),jacket,0,-.12,0,el);
+    mesh(limb('fore',.042,.18),outfit==='polo'?skin:sleeve,0,-.12,0,el);
+    if(outfit==='hoodie')mesh(geo('hcuff',()=>new THREE.CylinderGeometry(.045,.043,.04,16)),material(o.trim||'#4fd1c5',{rough:.5}),0,-.225,0,el,false);
     if(tech)mesh(geo('rcuff',()=>new THREE.CylinderGeometry(.045,.043,.045,16)),rib,0,-.225,0,el,false);
-    else if(look.jacket)mesh(geo('cuff',()=>new THREE.CylinderGeometry(.04,.041,.025,16)),top,0,-.235,0,el,false);
+    else if(look.jacket&&outfit!=='hoodie'&&outfit!=='vest')mesh(geo('cuff',()=>new THREE.CylinderGeometry(.04,.041,.025,16)),top,0,-.235,0,el,false);
     const hand=new THREE.Group();hand.position.set(0,-.29,.005);el.add(hand);
     mesh(ball('palm',.046,18,14),skin,0,0,0,hand).scale.set(.62,1.05,.36);
     for(let k=0;k<4;k++)mesh(limb('finger',.0085,.045),skin,(k-1.5)*.014,-.055,.004,hand,false);
@@ -185,6 +225,16 @@ export function buildHuman(o={}){
     mesh(block('tbox',.34,.22,.12),shell,0,-.06,0,b);
     for(const s of [-1,1]){mesh(block('tbT',.006,.12,.004),trim,s*.15,-.06,.062,b,false);mesh(block('latch',.04,.03,.01),material('#a7b0b9',{rough:.3,metal:.8}),s*.08,.04,.062,b,false)}
     mesh(block('thandle',.11,.025,.03),shell,0,.07,0,b);}
+  if(o.headset){const m=material('#1b1d22',{rough:.4});const band=mesh(geo('hsband',()=>new THREE.TorusGeometry(.1,.007,8,24,Math.PI)),m,0,.12,-.005,head,false);band.rotation.y=Math.PI/2;
+    for(const s of [-1,1]){const cup=mesh(geo('hscup',()=>new THREE.CylinderGeometry(.026,.026,.02,16)),m,s*.092,.11,-.005,head,false);cup.rotation.z=Math.PI/2}
+    const mic=mesh(limb('hsmic',.004,.075),m,.07,.06,.055,head,false);mic.rotation.set(0,-.7,1.25);mesh(ball('hstip',.008,8,6),material(o.badge||'#1b1d22',{rough:.4}),.035,.045,.085,head,false)}
+  const hold=(k,make)=>{if(!parts.hands[k])return;const g=new THREE.Group();parts.hands[k].add(g);make(g)};
+  if(o.clipboard)hold(1,g=>{g.position.set(0,-.03,.1);g.rotation.set(-.35,0,0);mesh(block('cboard',.2,.012,.27),material('#8a6a45',{rough:.6}),0,0,0,g);
+    mesh(block('cpaper',.18,.003,.22),material('#fafaf7',{rough:.6}),0,.008,.02,g,false);mesh(block('cclip',.07,.012,.03),material('#b7bec6',{rough:.3,metal:.8}),0,.012,-.12,g,false)});
+  if(o.folder)hold(0,g=>{g.position.set(0,-.12,.02);mesh(block('folder',.024,.3,.23),material(o.badge||'#1f3a63',{rough:.5}),0,0,0,g);mesh(block('fpaper',.02,.28,.215),material('#f4f2ec',{rough:.6}),.002,.004,0,g,false)});
+  if(o.laptop)hold(0,g=>{g.position.set(0,-.13,.02);mesh(block('lap',.022,.24,.33),material('#9aa3ad',{rough:.3,metal:.7}),0,0,0,g);mesh(ball('llogo',.012,8,6),material(o.trim||'#4fd1c5',{rough:.3}),.012,.02,0,g,false)});
+  if(o.phone)hold(1,g=>{g.position.set(0,-.02,.05);g.rotation.set(-.5,0,0);mesh(block('phone',.07,.01,.14),material('#16181c',{rough:.25,metal:.5}),0,0,0,g);
+    const scr=mesh(block('pscr',.062,.002,.125),material('#0d1824'),0,.006,0,g,false);scr.material=new THREE.MeshStandardMaterial({color:'#0d1824',emissive:'#e56b6b',emissiveIntensity:.35,roughness:.2})});
   return parts;
 }
 // Technician uniform colours, matched to the reference photo the user supplied (teal work suit, cyan piping).

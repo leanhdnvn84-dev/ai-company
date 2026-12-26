@@ -6,6 +6,7 @@ import {summarizeDepartments,countTasks} from './office-state.js';
 import {createRoomScene,ROOM_VIEWS} from './room.js';
 import {laptop,tower,monitor as pcMonitor,printer,boxShelfRow,solderStation,magnifier,partsBin,cardTerminal,SCREEN_COLORS,labelSign} from './techprops.js';
 import {buildHuman,material as humanMat} from './human.js';
+import {uniformLook} from './uniforms.js';
 import {makeFX,highQualityDefault,setQualityPref} from './render-fx.js';
 import {marbleTexture,woodTexture} from './textures.js';
 
@@ -76,18 +77,17 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   function person(o){
     // P.root is a wrapper so the body inside can be rebuilt (e.g. when an employee's gender is known)
     const P={...o,root:new THREE.Group(),ph:rnd()*10,blink:2+rnd()*4};setBody(P,buildHuman({rnd,f:o.f,...(o.look||{})}));
-    if(o.headset){const hs=new THREE.Mesh(new THREE.TorusGeometry(.108,.008,8,24,Math.PI),humanMat('#1b1d22',{rough:.4}));hs.position.y=.12;hs.rotation.y=Math.PI/2;P.head.add(hs);
+    if(o.headset&&!o.look?.headset){const hs=new THREE.Mesh(new THREE.TorusGeometry(.108,.008,8,24,Math.PI),humanMat('#1b1d22',{rough:.4}));hs.position.y=.12;hs.rotation.y=Math.PI/2;P.head.add(hs);
       const mic=new THREE.Mesh(new THREE.CapsuleGeometry(.006,.07,4,8),humanMat('#1b1d22',{rough:.4}));mic.position.set(.075,.05,.05);mic.rotation.set(0,-.6,1.2);P.head.add(mic)}
     P.body.traverse(m=>{if(m.isMesh){m.userData.p=P;hitMeshes.push(m)}});
     P.tc=document.createElement('canvas');P.tc.width=360;P.tc.height=84;P.tt=canvasTex(P.tc);
     P.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:P.tt,depthTest:false,transparent:true}));P.tag.scale.set(1.15,.27,1);P.tag.renderOrder=10;P.tag.position.y=2.05;P.root.add(P.tag);
     tagDraw(P);allPeople.push(P);return P;
   }
-  // technical departments wear the teal work uniform; standing staff carry a tablet, walkers a toolbox
-  const TECH_DEPTS=new Set(['d5']); // service-category team hosts partner technicians in work uniform
+  // each department wears its own look (uniforms.js); shared rooms keep varied business clothes
   function newPerson(dept,status,extra){
-    const f=rnd()<.48,mode=extra?.mode;
-    const look=TECH_DEPTS.has(DEPTS[dept]?.id)?{uniform:'tech',tablet:mode==='stand',toolbox:mode==='walk'||(mode==='stand'&&rnd()<.5)}:undefined;
+    const f=rnd()<.48,mode=extra?.mode||'sit';
+    const look=uniformLook(DEPTS[dept]?.id,{mode,rnd});
     return person(Object.assign({f,name:'',dept,status,look},extra));
   }
 
@@ -140,7 +140,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   }
   /* ---------- per-department interiors: each room gets its own modern scene ---------- */
   const FLOORS={d1:'#2a2622',d2:'#e9e4da',d3:'#3a3430',d4:'#2b3138',d5:'#59606a',d6:'#d9d3c8',d7:'#2d3a47',d8:'#8d8576',d9:'#3d3529',d10:'#4a5560',d11:'#3a3f47',d12:'#20262e'};
-  function addHeadset(p){p.hasHeadset=true;const m=humanMat('#1b1d22',{rough:.4});const hs=new THREE.Mesh(G('hs',()=>new THREE.TorusGeometry(.1,.008,8,24,Math.PI)),m);hs.position.set(0,.12,-.005);hs.rotation.y=Math.PI/2;p.head.add(hs);
+  function addHeadset(p){if(p.look?.headset)return;p.hasHeadset=true;const m=humanMat('#1b1d22',{rough:.4});const hs=new THREE.Mesh(G('hs',()=>new THREE.TorusGeometry(.1,.008,8,24,Math.PI)),m);hs.position.set(0,.12,-.005);hs.rotation.y=Math.PI/2;p.head.add(hs);
     for(const s of[-1,1]){const cup=new THREE.Mesh(cyl(.028,.028,.02,14),m);cup.rotation.z=Math.PI/2;cup.position.set(s*.092,.11,-.005);p.head.add(cup)}
     const mic=new THREE.Mesh(G('mic',()=>new THREE.CapsuleGeometry(.005,.08,4,8)),m);mic.position.set(.07,.06,.055);mic.rotation.set(0,-.7,1.25);p.head.add(mic)}
   function furnish(id,g,{seat,station,stand,face}){
