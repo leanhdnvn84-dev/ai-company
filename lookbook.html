@@ -19,36 +19,35 @@ header p{margin:2px 0 0;color:var(--muted);font-size:13px}
 header a{margin-left:auto;color:var(--text);text-decoration:none;border:1px solid var(--line);padding:8px 14px;border-radius:10px;font-size:13px}
 .intro{padding:6px 32px 18px;color:var(--muted);font-size:13.5px;max-width:980px;line-height:1.6}
 .intro b{color:var(--text)}
-.hero{display:flex;gap:18px;align-items:center;padding:6px 32px 18px}.hero img{width:110px;height:138px;object-fit:cover;border-radius:14px;border:2px solid var(--gold)}.hero .intro{padding:0}
+.hero{display:flex;gap:18px;align-items:center;padding:6px 32px 18px}.hero img{width:124px;height:124px;object-fit:cover;border-radius:14px;border:2px solid var(--gold)}.hero .intro{padding:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;padding:0 32px 40px}
-.card{background:linear-gradient(160deg,#10293b,#0a1b28);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s;display:flex;flex-direction:column}
+.card{background:linear-gradient(160deg,#10293b,#0a1b28);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s;display:flex;flex-direction:column;padding:0;font:inherit;color:inherit;text-align:left}.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .card:hover{transform:translateY(-3px);border-color:#4f7c93}
-.stage{position:relative;aspect-ratio:3/3.4;background:radial-gradient(circle at 50% 35%,#24475d,#0b1d2a 75%)}
-.stage img{width:100%;height:100%;object-fit:cover;display:block}
-.code{position:absolute;top:10px;left:10px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#0008;border:1px solid #fff2}
-.sw{position:absolute;top:10px;right:10px;display:flex;gap:4px}.sw i{width:14px;height:14px;border-radius:4px;border:1px solid #fff4;display:block}
-.info{padding:12px 14px 14px;border-top:3px solid var(--c)}
-.info h3{margin:0 0 4px;font-size:15px}
-.info p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.55}
-.loading{display:grid;place-items:center;height:100%;color:var(--muted);font-size:12px}
+.stage{position:relative;aspect-ratio:3/4.4;background:#c4c0ba;display:flex;overflow:hidden}
+.stage img{flex:1 1 0;min-width:0;height:100%;object-fit:cover;object-position:50% 0;display:block}
+.code{position:absolute;bottom:10px;left:10px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#1b0f08d9;color:#fff;border:1px solid #fff2}
+.sw{position:absolute;bottom:14px;right:10px;display:flex;gap:4px}.sw i{width:14px;height:14px;border-radius:4px;border:1px solid #fff4;display:block}
+.info{display:block;padding:12px 14px 14px;border-top:3px solid var(--c)}
+.info strong{display:block;margin:0 0 4px;font-size:15px}
+.info span{color:var(--muted);font-size:12.5px;line-height:1.55}
 dialog{width:min(980px,92vw);height:min(760px,90vh);padding:0;border:1px solid var(--line);border-radius:18px;background:#0a1b28;color:var(--text)}
 dialog::backdrop{background:#030a16d0;backdrop-filter:blur(4px)}
-.viewer{display:grid;grid-template-columns:1.4fr 1fr;height:100%}
-.viewer canvas{width:100%;height:100%;display:block}
+.viewer{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%}
+#photos{display:flex;min-height:0;background:#c4c0ba}#photos img{flex:1 1 0;min-width:0;height:100%;object-fit:contain;display:block}
 .side{padding:24px;border-left:1px solid var(--line);overflow:auto}
 .side h2{margin:4px 0 8px}.side p{color:var(--muted);line-height:1.6;font-size:14px}
 .side ul{padding-left:18px;color:var(--muted);font-size:13.5px;line-height:1.7}
 .side button{margin-top:10px;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}
-@media (max-width:760px){.hair>div{grid-template-columns:repeat(2,1fr)}.hair{padding:0 16px 32px}.viewer{grid-template-columns:1fr;grid-template-rows:1.2fr 1fr}.side{border-left:0;border-top:1px solid var(--line)}header,.intro,.grid{padding-left:16px;padding-right:16px}}
-.hair{padding:0 32px 48px}.hair h2{font-size:17px;margin:18px 0 10px}.hair>div{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.hair figure{margin:0;background:#10293b;border:1px solid var(--line);border-radius:12px;overflow:hidden}.hair img{width:100%;display:block}.hair figcaption{padding:7px 8px;font-size:12px;color:var(--muted);text-align:center}
+.hair{padding:0 32px 48px}.hair h2{font-size:17px;margin:18px 0 10px}.hair>div{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}.hair figure{margin:0;background:#10293b;border:1px solid var(--line);border-radius:12px;overflow:hidden}.hair img{width:100%;height:auto;display:block}.hair figcaption{padding:7px 8px;font-size:12px;color:var(--muted);text-align:center}
+@media (max-width:760px){.hair>div{grid-template-columns:repeat(2,1fr)}.hair{padding:0 16px 32px}.viewer{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.6fr) minmax(0,1fr)}.side{border-left:0;border-top:1px solid var(--line)}header,.intro,.grid{padding-left:16px;padding-right:16px}}
 </style>
 </head>
 <body>
 <header><img src="/logo-192.png" alt=""><div><h1>SERVICE <span>24/7</span> · Bộ nhận diện nhân viên</h1><p>12 phòng ban · mỗi phòng một màu đồng phục</p></div><a href="/">← Về văn phòng 3D</a></header>
-<div class="hero"><img src="/avatars/mascot.webp" alt="Kỹ thuật viên SERVICE 24/7"><p class="intro">Đồng phục chung là <b>áo polo dài tay cổ nâu</b>, mỗi phòng một màu áo để nhìn là biết phòng nào; dây đeo thẻ cùng màu áo. Kỹ thuật viên <b style="color:var(--gold)">Dịch vụ 24/7</b> mặc đủ bộ: polo vàng, tạp dề nâu, mũ lưỡi trai. Nhân viên có 10 gương mặt nữ và 10 gương mặt nam. Bấm vào một thẻ để xoay xem mẫu nam và nữ.</p></div>
+<div class="hero"><img src="/staff/1-face.webp" alt="Kỹ thuật viên SERVICE 24/7"><p class="intro">Đồng phục chung là <b>áo polo dài tay cổ nâu</b>, mỗi phòng một màu áo để nhìn là biết phòng nào; dây đeo thẻ cùng màu áo. Kỹ thuật viên <b style="color:var(--gold)">Dịch vụ 24/7</b> mặc đủ bộ: polo vàng, tạp dề nâu, mũ lưỡi trai. Bấm vào một thẻ để xem ảnh lớn. Người trong ảnh là nhân vật hư cấu do AI tạo.</p></div>
 <main class="grid" id="grid"></main>
-<section class="hair"><h2>10 khuôn mặt và kiểu tóc nữ</h2><div id="hair-f"></div><h2>10 khuôn mặt và kiểu tóc nam</h2><div id="hair-m"></div></section>
-<dialog id="viewer"><div class="viewer"><div id="view3d"></div><div class="side" id="side"></div></div></dialog>
+<section class="hair"><h2>Nhân viên nữ</h2><div id="faces-w"></div><h2>Nhân viên nam</h2><div id="faces-m"></div></section>
+<dialog id="viewer"><div class="viewer"><div id="photos"></div><div class="side" id="side"></div></div></dialog>
 <script type="module" src="/src/lookbook.js"></script>
 </body>
 </html>

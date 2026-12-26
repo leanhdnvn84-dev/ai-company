@@ -5,3 +5,8 @@
 - Tạo lại: `PYLIB=<thư mục có meshoptimizer> python3 scripts/build-people.py <makehuman>/data public/people src/people-data.json`
 - Kết quả: `public/people/` (lưới + ảnh da, tóc, vải) và `src/people-data.json` (khớp xương, vị trí từng phần).
 - `src/human.js` ghép người lúc chạy; mỗi phần có thêm bản lưới nhẹ, tự dùng khi nhân vật ở xa máy quay.
+
+## Ảnh nhân viên (`public/staff`)
+
+- 14 người hư cấu, tạo bằng mô hình mở [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) (Apache 2.0). Cắt và nén bằng `scripts/build-staff-photos.py`.
+- `src/staff-photos.js` quy định ảnh nào thuộc phòng nào và chọn mặt cho nhân viên theo giới tính.

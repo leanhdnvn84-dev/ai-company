@@ -238,3 +238,4 @@ body.panel-open .office-zoom{margin-right:calc(min(420px,100% - 120px) + 14px)}
 #editor.reading .result-bar button{width:auto}
 .card-title .face{width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;border:2px solid var(--gold)}
 .card-title .face.letter{display:inline-grid;place-items:center;font-size:13px;font-weight:700;background:#33475a;color:#fff}
+#dep-avatar{overflow:hidden;width:44px;height:44px;flex:none}#dep-avatar img{width:100%;height:100%;object-fit:cover;display:block}
