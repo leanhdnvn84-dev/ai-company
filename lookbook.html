@@ -39,15 +39,15 @@ dialog::backdrop{background:#030a16d0;backdrop-filter:blur(4px)}
 .side h2{margin:4px 0 8px}.side p{color:var(--muted);line-height:1.6;font-size:14px}
 .side ul{padding-left:18px;color:var(--muted);font-size:13.5px;line-height:1.7}
 .side button{margin-top:10px;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}
-@media (max-width:760px){.viewer{grid-template-columns:1fr;grid-template-rows:1.2fr 1fr}.side{border-left:0;border-top:1px solid var(--line)}header,.intro,.grid{padding-left:16px;padding-right:16px}}
-.hair{padding:0 32px 48px}.hair h2{font-size:17px;margin:18px 0 10px}.hair>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:10px}.hair figure{margin:0;background:#10293b;border:1px solid var(--line);border-radius:12px;overflow:hidden}.hair img{width:100%;display:block}.hair figcaption{padding:7px 8px;font-size:12px;color:var(--muted);text-align:center}
+@media (max-width:760px){.hair>div{grid-template-columns:repeat(2,1fr)}.hair{padding:0 16px 32px}.viewer{grid-template-columns:1fr;grid-template-rows:1.2fr 1fr}.side{border-left:0;border-top:1px solid var(--line)}header,.intro,.grid{padding-left:16px;padding-right:16px}}
+.hair{padding:0 32px 48px}.hair h2{font-size:17px;margin:18px 0 10px}.hair>div{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.hair figure{margin:0;background:#10293b;border:1px solid var(--line);border-radius:12px;overflow:hidden}.hair img{width:100%;display:block}.hair figcaption{padding:7px 8px;font-size:12px;color:var(--muted);text-align:center}
 </style>
 </head>
 <body>
 <header><img src="/logo-192.png" alt=""><div><h1>SERVICE <span>24/7</span> · Bộ nhận diện nhân viên</h1><p>12 phòng ban · mỗi phòng một màu đồng phục</p></div><a href="/">← Về văn phòng 3D</a></header>
 <div class="hero"><img src="/avatars/mascot.webp" alt="Kỹ thuật viên SERVICE 24/7"><p class="intro">Đồng phục chung là <b>áo polo dài tay cổ nâu</b>, mỗi phòng một màu áo để nhìn là biết phòng nào; dây đeo thẻ cùng màu áo. Kỹ thuật viên <b style="color:var(--gold)">Dịch vụ 24/7</b> mặc đủ bộ: polo vàng, tạp dề nâu, mũ lưỡi trai. Nhân viên có 10 kiểu tóc nữ theo ảnh mẫu và 10 kiểu tóc nam. Bấm vào một thẻ để xoay xem mẫu nam và nữ.</p></div>
 <main class="grid" id="grid"></main>
-<section class="hair"><h2>10 kiểu tóc nữ</h2><div id="hair-f"></div><h2>10 kiểu tóc nam</h2><div id="hair-m"></div></section>
+<section class="hair"><h2>10 khuôn mặt và kiểu tóc nữ</h2><div id="hair-f"></div><h2>10 khuôn mặt và kiểu tóc nam</h2><div id="hair-m"></div></section>
 <dialog id="viewer"><div class="viewer"><div id="view3d"></div><div class="side" id="side"></div></div></dialog>
 <script type="module" src="/src/lookbook.js"></script>
 </body>

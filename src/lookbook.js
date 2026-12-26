@@ -25,7 +25,7 @@ function pair(id){
 function stageScene(renderer){
   const scene=new THREE.Scene();
   const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.45;
-  scene.add(new THREE.HemisphereLight('#dfe8ff','#2a2018',.35));
+  scene.add(new THREE.HemisphereLight('#dfe8ff','#6a5646',.75));
   const key=new THREE.DirectionalLight('#fff3e2',1.7);key.position.set(2,3.5,3);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
   const rim=new THREE.DirectionalLight('#9cc8ff',1.4);rim.position.set(-3,2.5,-2.5);scene.add(rim);
   const floor=new THREE.Mesh(new THREE.CircleGeometry(1.4,48),new THREE.MeshStandardMaterial({color:'#18384c',roughness:.85}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
@@ -53,10 +53,10 @@ document.fonts?.ready.then(()=>requestAnimationFrame(next))??requestAnimationFra
 
 // close-up portraits: 10 women's and 10 men's hairstyles in the brand polo
 function hairStrip(){
-  const hc=new THREE.PerspectiveCamera(24,1,.1,20);hc.position.set(.22,1.68,1.15);hc.lookAt(0,1.64,0);
-  renderer.setSize(260,260,false);let k=0;
+  const hc=new THREE.PerspectiveCamera(24,1,.1,20);hc.position.set(.12,1.68,1.12);hc.lookAt(0,1.655,0);
+  renderer.setSize(360,360,false);let k=0;
   const step=()=>{if(k>=HAIR.length){window.__lookbookReady=true;return}
-    const [f,style]=HAIR[k++],h=buildHuman({rnd:seeded(k*13+5),f,hairStyle:style,height:1,outfit:'polo',jacket:null,top:'#f2c230',collarColor:'#4a2c1a',bottom:'#3b2417',tie:false,glasses:false,smile:true});
+    const [f,style]=HAIR[k++],h=buildHuman({rnd:seeded(k*13+5),f,hairStyle:style,height:1,outfit:'polo',jacket:null,top:'#f2c230',collarColor:'#4a2c1a',bottom:'#3b2417',tie:false,glasses:false,smile:k%2===0});
     poseStand(h);h.root.rotation.y=-.24;scene.add(h.root);renderer.render(scene,hc);
     document.querySelector(f?'#hair-f':'#hair-m').insertAdjacentHTML('beforeend',`<figure><img alt="${HAIR_NAMES[style]}" src="${renderer.domElement.toDataURL('image/png')}"><figcaption>${HAIR_NAMES[style]}</figcaption></figure>`);
     scene.remove(h.root);requestAnimationFrame(step)};
