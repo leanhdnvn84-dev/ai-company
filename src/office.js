@@ -6,7 +6,7 @@ import {summarizeDepartments,countTasks} from './office-state.js';
 import {createRoomScene,ROOM_VIEWS} from './room.js';
 import {laptop,tower,monitor as pcMonitor,printer,boxShelfRow,solderStation,magnifier,partsBin,cardTerminal,SCREEN_COLORS,labelSign} from './techprops.js';
 import {buildHuman,material as humanMat} from './human.js';
-import {uniformLook} from './uniforms.js';
+import {uniformLook,DEPT_UNIFORMS} from './uniforms.js';
 import {makeFX,highQualityDefault,setQualityPref} from './render-fx.js';
 import {marbleTexture,woodTexture} from './textures.js';
 
@@ -15,7 +15,7 @@ import {marbleTexture,woodTexture} from './textures.js';
 // articulated staff with name tags, corridor walkers, orbit camera and fly-in on click.
 // Counts and names come from the app's real tasks and employees, not random numbers.
 const FONT='"Be Vietnam Pro",Inter,system-ui,sans-serif';
-export const ROOM_COLORS=['#d4a853','#6fa8dc','#4fc3c8','#c98bd6','#e88a5a','#7cc47f','#f2c14e','#e07a9a','#5fb39a','#9aa3b5','#7f9cf5','#e56b6b'];
+export const ROOM_COLORS=Object.values(DEPT_UNIFORMS).map(u=>u.color); // rooms share their uniform colour
 const STAT={doing:['Đang làm','#4fd1c5'],review:['Chờ kiểm tra','#f0a33a'],todo:['Chờ xử lý','#7f9cf5'],idle:['Sẵn sàng','#8ea0b5'],walk:['Đang di chuyển','#8ea0b5']};
 const SHARED_COLORS=['#e3c27a','#b9a6e0','#4fd1c5'];
 // executive wing behind the 4×3 grid: Phòng Giám đốc, Phòng họp, Trung tâm điều hành
@@ -140,7 +140,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   }
   /* ---------- per-department interiors: each room gets its own modern scene ---------- */
   const FLOORS={d1:'#2a2622',d2:'#e9e4da',d3:'#3a3430',d4:'#2b3138',d5:'#59606a',d6:'#d9d3c8',d7:'#2d3a47',d8:'#8d8576',d9:'#3d3529',d10:'#4a5560',d11:'#3a3f47',d12:'#20262e'};
-  function addHeadset(p){if(p.look?.headset)return;p.hasHeadset=true;const m=humanMat('#1b1d22',{rough:.4});const hs=new THREE.Mesh(G('hs',()=>new THREE.TorusGeometry(.1,.008,8,24,Math.PI)),m);hs.position.set(0,.12,-.005);hs.rotation.y=Math.PI/2;p.head.add(hs);
+  function addHeadset(p){if(p.look?.headset)return;p.hasHeadset=true;const m=humanMat('#1b1d22',{rough:.4});const hs=new THREE.Mesh(G('hs',()=>new THREE.TorusGeometry(.1,.008,8,24,Math.PI)),m);hs.position.set(0,.11,-.005);hs.scale.set(1,1.32,1);p.head.add(hs);
     for(const s of[-1,1]){const cup=new THREE.Mesh(cyl(.028,.028,.02,14),m);cup.rotation.z=Math.PI/2;cup.position.set(s*.092,.11,-.005);p.head.add(cup)}
     const mic=new THREE.Mesh(G('mic',()=>new THREE.CapsuleGeometry(.005,.08,4,8)),m);mic.position.set(.07,.06,.055);mic.rotation.set(0,-.7,1.25);p.head.add(mic)}
   function furnish(id,g,{seat,station,stand,face}){

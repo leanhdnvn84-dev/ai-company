@@ -28,6 +28,12 @@ export const LOOKS={
   iris:['#2a1a10','#24160d','#33200f','#1c120b']
 };
 const pick=(rnd,a)=>a[Math.floor(rnd()*a.length)];
+// Women's hairstyles, after the 10-portrait reference sheet the user supplied:
+// 1 long wavy, 2 high ponytail + bangs, 3 bob, 4 low bun, 5 long straight, 6 half-up + bangs,
+// 7 side braid + flower, 8 shoulder waves, 9 bob + bangs, 10 sleek high ponytail
+// Men's hairstyles (our own set; no male reference was supplied)
+export const M_HAIR=['short','side','crew','quiff','undercut','curtain','curly','slick','textured','fringe'];
+export const F_HAIR=['wavy','ponyBangs','bob','bun','straight','halfup','braid','waves','bobBangs','hipony'];
 
 // Body and face shapes as lathe profiles so the silhouette tapers like a person instead of a pill.
 const torsoGeo=(f)=>geo('torso'+f,()=>{const p=f
@@ -52,7 +58,6 @@ const limb=(k,r,l)=>geo(k,()=>new THREE.CapsuleGeometry(r,l,8,18));
 const ball=(k,r,w=24,h=18)=>geo(k,()=>new THREE.SphereGeometry(r,w,h));
 const block=(k,w,h,d)=>geo(k,()=>new THREE.BoxGeometry(w,h,d));
 const hairCap=()=>geo('hcap',()=>new THREE.SphereGeometry(.112,30,18,0,Math.PI*2,0,Math.PI*.56));
-const bobShell=()=>geo('bob',()=>new THREE.CylinderGeometry(.118,.112,.17,28,1,true,Math.PI*.18,Math.PI*1.64));
 
 /**
  * o: {rnd, f (female), skin, hair, hairStyle, iris, glasses, jacket, top, tie, bottom, skirt, height,
@@ -69,8 +74,8 @@ export function buildHuman(o={}){
   const outfit=o.outfit||null;
   if(outfit&&o.skirt===undefined)o={...o,skirt:f&&o.skirtOk&&rnd()<.5};
   const look={
-    skin:o.skin||pick(rnd,LOOKS.skin),hair:o.hair||pick(rnd,LOOKS.hair),iris:o.iris||pick(rnd,LOOKS.iris),
-    hairStyle:o.hairStyle||(f?pick(rnd,['long','bob','bun','pony','long']):pick(rnd,['short','short','side','crew'])),
+    skin:o.skin||pick(rnd,LOOKS.skin),hair:o.hair||pick(rnd,f&&rnd()<.3?['#4a2f1c','#5b3a22','#6b4a2e']:LOOKS.hair),iris:o.iris||pick(rnd,LOOKS.iris),
+    hairStyle:o.hairStyle||(f?pick(rnd,F_HAIR):pick(rnd,M_HAIR)),
     glasses:o.glasses??rnd()<.22,
     jacket:o.jacket!==undefined?o.jacket:(rnd()<(f?.35:.5)?pick(rnd,LOOKS.jacket):null),
     top:o.top||(rnd()<.55?pick(rnd,LOOKS.shirt):pick(rnd,LOOKS.top)),
@@ -80,7 +85,7 @@ export function buildHuman(o={}){
     height:o.height||(f?.95+rnd()*.06:1+rnd()*.06)
   };
   const skin=material(look.skin,{rough:.52,sheen:.55,tint:'#ff8f73'}),hair=material(look.hair,{rough:.7,sheen:.6}),
-    top=material(look.top,{rough:.75,sheen:.4}),jacket=look.jacket?material(look.jacket,{rough:.62,sheen:.35}):top,
+    top=material(look.top,{rough:.8,sheen:outfit==='polo'?.08:.4}),jacket=look.jacket?material(look.jacket,{rough:.62,sheen:.35}):top,
     bottom=material(look.bottom,{rough:.72,sheen:.3}),shoe=material(f?'#2a1a14':'#141110',{rough:.3,coat:.8}),
     white=material('#f7f5f1',{rough:.25}),iris=material(look.iris,{rough:.2}),pupil=material('#0b0b0c',{rough:.1}),
     lipU=material(f?'#a8524e':'#9a645b',{rough:.45}),lipL=material(f?'#b9635c':'#a7706a',{rough:.4}),
@@ -142,7 +147,7 @@ export function buildHuman(o={}){
   if(look.tie){const tc=typeof look.tie==='string'?look.tie:pick(rnd,['#7d1f2a','#1f3a6d','#2f2f35','#5a4630']);mesh(block('tie',.032,.22,.01),material(tc,{rough:.4,sheen:.5}),0,.37,.124,chest,false);mesh(block('knot',.03,.03,.02),material(tc,{rough:.4,sheen:.5}),0,.48,.12,chest,false)}
   mesh(geo('neck',()=>new THREE.CylinderGeometry(.037,.046,.11,18)),skin,0,.53,0,chest);
   if(o.pocket&&look.jacket){const pq=mesh(block('psq',.04,.018,.008),material(o.pocket,{rough:.5,sheen:.6}),-.085,.355,.128,chest,false);pq.rotation.z=.08}
-  if(o.badge){
+  if(o.badge&&!o.apron){
     // company ID on a lanyard in the department colour: strap from the collar, white card with a coloured band
     const strap=material(o.badge,{rough:.6});
     for(const s of [-1,1]){const l=mesh(block('lany',.012,.2,.004),strap,s*.03,.38,.122,chest,false);l.rotation.z=s*-.14}
@@ -176,14 +181,53 @@ export function buildHuman(o={}){
   // ---- hair ----
   const hc=mesh(hairCap(),hair,0,.122,-.012,head);hc.scale.set(.93,1.02,1.03);hc.rotation.x=-.5; // hairline above the brows, longer at the nape
   const hs=look.hairStyle;
+  if(o.cap)hc.scale.multiplyScalar(.96);
   mesh(ball('hback',.095,28,20),hair,0,.1,-.03,head).scale.set(.9,.82,.86);
-  if(hs==='short'||hs==='crew'){const fr=mesh(ball('fringe',.06,20,14),hair,0,.19,.045,head,false);fr.scale.set(1.45,.42,.85);fr.rotation.x=.35;if(hs==='crew')hc.scale.multiplyScalar(.97)}
-  if(hs==='side'){const fr=mesh(ball('sidefr',.065,20,14),hair,.012,.196,.04,head,false);fr.scale.set(1.5,.5,.95);fr.rotation.set(.35,0,-.22)}
-  if(hs==='long'){const back=mesh(limb('hairBack',.085,.2),hair,0,.02,-.06,head);back.scale.set(1.15,1,.55);for(const s of [-1,1]){const sd=mesh(limb('hairSide',.03,.18),hair,s*.082,.02,.015,head);sd.rotation.z=s*.08}}
-  if(hs==='bob'){const b=mesh(bobShell(),hair,0,.09,-.008,head);b.scale.set(.93,1,1)}
-  if(hs==='bun')mesh(ball('bun',.045,18,14),hair,0,.18,-.095,head);
-  if(hs==='pony'){const p=mesh(limb('pony',.03,.15),hair,0,.06,-.13,head);p.rotation.x=.4;mesh(ball('tieb',.018,10,8),material('#1a1a1a'),0,.14,-.11,head,false)}
-  if(f&&hs!=='bob'){const fr=mesh(ball('ffr',.062,20,14),hair,0,.19,.045,head,false);fr.scale.set(1.45,.42,.85);fr.rotation.x=.4}
+  const cap=!!o.cap; // under a cap only the hair below the band is built
+  // volume that follows the skull (concentric cap), so it reads as hair rather than a beret
+  const vol=(theta,lift,{rx=-.3,rz=0,x=0,z=-.008,grow=1}={})=>{if(cap)return;const v=mesh(geo('vol'+theta,()=>new THREE.SphereGeometry(.114,32,18,0,Math.PI*2,0,Math.PI*theta)),hair,x,.122,z,head);v.scale.set(.95*grow,1.02+lift,1.04*grow);v.rotation.set(rx,0,rz);return v};
+  // fringe shell hugging the forehead; half: 0 full, -1/1 one side only
+  const shell=(to,from=.2)=>{if(cap)return;const m=mesh(geo('shell'+to,()=>new THREE.SphereGeometry(.114,30,12,Math.PI*.14,Math.PI*.72,Math.PI*from,Math.PI*(to-from))),hair,0,.122,-.004,head,false);m.scale.set(.93,1.02,1.01)};
+  const swoop=(s,k=1)=>{if(cap)return;const c=mesh(ball('swoop',.05,20,14),hair,s*.043,.178,.062,head,false);c.scale.set(1.05*k,.55,.72);c.rotation.set(.25,0,s*-.62)};
+  const hairD=()=>{const m=hair.clone();m.side=THREE.DoubleSide;return m};
+  const bobHair=len=>{const g=geo('bobL'+len,()=>new THREE.LatheGeometry([[.05,.1],[.088,.075],[.108,.03],[.115,-.02],[.118,-len*.6],[.108,-len],[.09,-len-.012]].map(([r,y])=>new THREE.Vector2(r,y)),36,Math.PI*.24,Math.PI*1.52));
+    const b=mesh(g,hairD(),0,.115,-.012,head);b.scale.set(.95,1,1.02);
+    for(const s of [-1,1]){const e=mesh(limb('bobE'+len,.019,len+.02),hair,s*.078,.1-len*.5,.052,head,false);e.scale.set(.75,1,1.15)}};
+  // smooth tapering lock of hair along a curve f(t) -> [x,y,z]
+  const strand=(key,n,f,r0,r1)=>{const m=mesh(geo('st'+key,()=>{const c=new THREE.CatmullRomCurve3(Array.from({length:n},(_,k)=>new THREE.Vector3(...f(k/(n-1))))),g=new THREE.TubeGeometry(c,28,1,12,false),p=g.attributes.position,q=new THREE.Vector3(),v=new THREE.Vector3();
+      for(let i=0;i<p.count;i++){const t=Math.floor(i/13)/28,e=Math.sqrt(Math.max(0,1-Math.max(0,(t-.86)/.14)**2))*Math.sqrt(Math.max(0,1-Math.max(0,(.06-t)/.06)**2));c.getPointAt(t,q);v.fromBufferAttribute(p,i).sub(q).multiplyScalar((r0+(r1-r0)*t)*e).add(q);p.setXYZ(i,v.x,v.y,v.z)}
+      g.computeVertexNormals();return g}),hair,0,0,0,head);return m};
+  const longBack=(len,wave)=>{const back=mesh(limb('hb'+len,.08,len),hair,0,.08-len/2,-.055,head);back.scale.set(1.16,1,.55);
+    for(const s of [-1,1]){strand('lock'+len+wave+s,9,t=>[s*(.076+t*.016)+(wave?Math.sin(t*10)*.013*t:0),.125-t*(len+.03),.016+t*.026+(wave?Math.cos(t*10)*.009*t:0)],.03,.022);
+      strand('lockb'+len+wave+s,9,t=>[s*(.07+t*.024)+(wave?Math.sin(t*10+1.5)*.013*t:0),.12-t*(len+.02),-.022+t*.016],.036,.026)}};
+  const tail=(y,len,wave)=>{strand('tail'+y+len+wave,12,t=>[wave?Math.sin(t*8)*.014*t:0,y+.03*Math.sin(t*2.6)-t*len,-.1-.07*Math.sin(t*2.4)],.036,.012);
+    mesh(ball('tieb',.022,12,8),material('#2a1a12'),0,y+.008,-.108,head,false)};
+  // men
+  if(hs==='short')vol(.42,.07,{rx:-.32});
+  if(hs==='crew')vol(.45,.0,{rx:-.4});
+  if(hs==='side'){vol(.42,.07,{rx:-.3,rz:-.1});swoop(1,1.15)}
+  if(hs==='quiff'){vol(.4,.1,{rx:-.3});if(!cap)for(let k=0;k<5;k++){const q=mesh(ball('qf',.03,16,12),hair,(k-2)*.023,.222-Math.abs(k-2)*.006,.058-Math.abs(k-2)*.006,head,false);q.scale.set(.95,.95,1.15);q.rotation.x=-.5}}
+  if(hs==='undercut'){vol(.33,.16,{rx:-.2,rz:-.12,x:.004})}
+  if(hs==='curtain'){vol(.4,.06);swoop(-1);swoop(1)}
+  if(hs==='curly'&&!cap)for(let k=0;k<34;k++){const a=k*2.4,t=k/34,th=.12+t*1.25,r=.108;const x=Math.cos(a)*Math.sin(th)*r*.95,z=Math.sin(a)*Math.sin(th)*r-.012,y=.128+Math.cos(th)*r*1.05;if(z>.05&&y<.18)continue;mesh(ball('curl',.024,10,8),hair,x,y,z,head,false)}
+  if(hs==='slick')vol(.44,.05,{rx:-.5,z:-.014});
+  if(hs==='textured'){vol(.4,.05);if(!cap)for(let k=0;k<12;k++){const c=(k%6)-2.5,row=k<6?0:1;const t=mesh(limb('tuft',.013,.03),hair,c*.025,.214-Math.abs(c)*.007+row*.008,.062-row*.035,head,false);t.rotation.set(.75-row*.3,0,c*-.2+(k%2?.2:-.15))}}
+  if(hs==='fringe'){vol(.4,.05);shell(.38)}
+  // women
+  if(hs==='wavy'||hs==='straight'||hs==='long'){vol(.42,.03);longBack(hs==='wavy'?.26:.3,hs==='wavy');swoop(-1);swoop(1)}
+  if(hs==='bob'){vol(.42,.03);bobHair(.1);swoop(-1);swoop(1)}
+  if(hs==='bobBangs'){vol(.4,.03);bobHair(.13);shell(.42)}
+  if(hs==='waves'){vol(.42,.05,{rz:-.06});longBack(.15,true);swoop(-1);swoop(1,1.15)}
+  if(hs==='bun'){vol(.42,.02);swoop(-1);swoop(1);mesh(ball('bun',.05,20,16),hair,0,.045,-.118,head).scale.set(1.1,1,.85)}
+  if(hs==='ponyBangs'){vol(.4,.03);shell(.41);tail(.19,.24,true)}
+  if(hs==='pony'){vol(.42,.02);swoop(1,1.1);tail(.13,.2,false)}
+  if(hs==='hipony')tail(.2,.3,false);
+  if(hs==='halfup'){vol(.4,.04);shell(.41);longBack(.26,true);if(!cap)mesh(ball('hupknot',.035,14,10),hair,0,.19,-.1,head,false)}
+  if(hs==='braid'){vol(.42,.03);swoop(-1);swoop(1);
+    for(let k=0;k<8;k++)mesh(ball('brd',.027,14,10),hair,.078+(k%2?.007:-.007),.045-k*.034,.02+k*.008,head,false).scale.set(1-k*.05,1.1-k*.04,1-k*.05);
+    for(let k=0;k<5;k++)mesh(ball('petal',.013,10,8),material('#fbf8f2',{rough:.5}),-.097+Math.cos(k*1.257)*.007,.135+Math.sin(k*1.257)*.016,.04+Math.cos(k*1.257)*.014,head,false);
+    mesh(ball('fctr',.008,8,6),material('#f2c94c',{rough:.5}),-.107,.135,.044,head,false)}
+  if(f&&rnd()<.5)for(const s of [-1,1])mesh(ball('pearl',.006,8,6),material('#f4efe6',{rough:.2,coat:.8}),s*.09,.075,.002,head,false);
   if(look.glasses){for(const s of [-1,1]){const r=mesh(geo('lens',()=>new THREE.TorusGeometry(.019,.0028,8,22)),frame,s*.034,.112,.093,head,false);r.scale.y=.82;mesh(block('arm',.003,.003,.09),frame,s*.07,.115,.05,head,false)}mesh(block('br',.02,.003,.004),frame,0,.115,.094,head,false)}
   // ---- arms ----
   const w=f?.9:1;
@@ -192,9 +236,9 @@ export function buildHuman(o={}){
     const sleeve=outfit==='vest'?top:jacket;
     mesh(ball('shoulder',.056,20,14),sleeve,-s*.012,-.006,0,sh).scale.set(1,.9,.95);
     mesh(limb('upper',.05,.19),sleeve,0,-.14,0,sh);
-    if(outfit==='polo'){const band=mesh(geo('pband',()=>new THREE.CylinderGeometry(.054,.054,.03,16)),material(o.collarColor||look.top,{rough:.8}),0,-.2,0,sh,false)}
     const el=new THREE.Group();el.position.y=-.29;sh.add(el);
-    mesh(limb('fore',.042,.18),outfit==='polo'?skin:sleeve,0,-.12,0,el);
+    mesh(limb('fore',.042,.18),sleeve,0,-.12,0,el);
+    if(outfit==='polo')mesh(geo('pcuff',()=>new THREE.CylinderGeometry(.045,.043,.04,16)),sleeve,0,-.225,0,el,false);
     if(outfit==='hoodie')mesh(geo('hcuff',()=>new THREE.CylinderGeometry(.045,.043,.04,16)),material(o.trim||'#4fd1c5',{rough:.5}),0,-.225,0,el,false);
     if(tech)mesh(geo('rcuff',()=>new THREE.CylinderGeometry(.045,.043,.045,16)),rib,0,-.225,0,el,false);
     else if(look.jacket&&outfit!=='hoodie'&&outfit!=='vest')mesh(geo('cuff',()=>new THREE.CylinderGeometry(.04,.041,.025,16)),top,0,-.235,0,el,false);
@@ -225,8 +269,29 @@ export function buildHuman(o={}){
     mesh(block('tbox',.34,.22,.12),shell,0,-.06,0,b);
     for(const s of [-1,1]){mesh(block('tbT',.006,.12,.004),trim,s*.15,-.06,.062,b,false);mesh(block('latch',.04,.03,.01),material('#a7b0b9',{rough:.3,metal:.8}),s*.08,.04,.062,b,false)}
     mesh(block('thandle',.11,.025,.03),shell,0,.07,0,b);}
-  if(o.headset){const m=material('#1b1d22',{rough:.4});const band=mesh(geo('hsband',()=>new THREE.TorusGeometry(.1,.007,8,24,Math.PI)),m,0,.12,-.005,head,false);band.rotation.y=Math.PI/2;
-    for(const s of [-1,1]){const cup=mesh(geo('hscup',()=>new THREE.CylinderGeometry(.026,.026,.02,16)),m,s*.092,.11,-.005,head,false);cup.rotation.z=Math.PI/2}
+  if(o.apron){
+    const ap=material(o.apron,{rough:.85,sheen:.2}),st=material('#2a1810',{rough:.7});
+    mesh(block('apBib',.2,.4,.012),ap,0,.21,.124,chest,false);
+    for(const s of [-1,1]){const sp=mesh(block('apStrap',.028,.2,.008),ap,s*.085,.44,.09,chest,false);sp.rotation.set(-.35,0,s*-.25)}
+    if(!o.seated){const am=ap.clone();am.side=THREE.DoubleSide;mesh(geo('apSk',()=>new THREE.CylinderGeometry(.158,.19,.4,28,1,true,-1.15,2.3)),am,0,-.1,0,hips).scale.z=.86}
+    mesh(block('apPocket',.1,.09,.006),ap,.04,.24,.134,chest,false);
+    mesh(block('apSeam',.1,.004,.007),st,.04,.285,.137,chest,false);
+    mesh(limb('pen',.0055,.045),material('#7a2a22',{rough:.4}),.065,.29,.133,chest,false);
+    mesh(geo('apLogo',()=>new THREE.CircleGeometry(.018,20)),material(o.logo||'#f2c230',{rough:.4}),.04,.235,.139,chest,false);
+    const wr=new THREE.Group();wr.position.set(.075,.4,.13);wr.rotation.z=-.5;chest.add(wr);const steel=material('#c3cad2',{rough:.25,metal:.9});
+    mesh(block('wrH',.012,.11,.006),steel,0,0,0,wr,false);mesh(geo('wrJ',()=>new THREE.TorusGeometry(.016,.006,6,12,Math.PI*1.3)),steel,0,.065,0,wr,false);
+  }
+  if(o.cap){
+    const cm=material(o.cap,{rough:.75,sheen:.3}),bm=material(o.brim||'#4a2c1a',{rough:.6});
+    const crown=mesh(geo('capC',()=>new THREE.SphereGeometry(.124,32,18,0,Math.PI*2,0,Math.PI*.5)),cm,0,.142,-.008,head);crown.scale.set(.95,.93,1.03);
+    const band=mesh(geo('capR',()=>new THREE.CylinderGeometry(.124,.123,.016,32,1,true)),cm,0,.137,-.008,head,false);band.scale.set(.95,1,1.03);
+    const brim=mesh(geo('capB',()=>new THREE.CylinderGeometry(.1,.1,.009,32,1,false,-Math.PI*.5,Math.PI)),bm,0,.138,.078,head);brim.scale.set(1,1,1.05);brim.rotation.x=.2;
+    const patch=new THREE.Group();patch.position.set(0,.196,.106);patch.rotation.x=-.46;head.add(patch);
+    mesh(geo('capP',()=>new THREE.CircleGeometry(.03,28)),material('#fbf8f2',{rough:.5}),0,0,.004,patch,false);
+    // left blank: the S logo goes here once the logo file is supplied
+  }
+  if(o.headset){const m=material('#1b1d22',{rough:.4});const band=mesh(geo('hsband',()=>new THREE.TorusGeometry(.1,.007,8,24,Math.PI)),m,0,.11,-.005,head,false);band.scale.set(1.0,1.32,1);
+    for(const s of [-1,1]){const cup=mesh(geo('hscup',()=>new THREE.CylinderGeometry(.026,.026,.02,16)),m,s*.1,.11,-.005,head,false);cup.rotation.z=Math.PI/2}
     const mic=mesh(limb('hsmic',.004,.075),m,.07,.06,.055,head,false);mic.rotation.set(0,-.7,1.25);mesh(ball('hstip',.008,8,6),material(o.badge||'#1b1d22',{rough:.4}),.035,.045,.085,head,false)}
   const hold=(k,make)=>{if(!parts.hands[k])return;const g=new THREE.Group();parts.hands[k].add(g);make(g)};
   if(o.clipboard)hold(1,g=>{g.position.set(0,-.03,.1);g.rotation.set(-.35,0,0);mesh(block('cboard',.2,.012,.27),material('#8a6a45',{rough:.6}),0,0,0,g);

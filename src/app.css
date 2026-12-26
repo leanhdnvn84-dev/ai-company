@@ -2,7 +2,7 @@
 :root{
   --bg:#060f18;--panel:#0b1a26;--panel-2:#0f2231;--line:#21384a;--line-soft:#1a2e3d;
   --text:#ecf1f3;--muted:#8ea6b4;--faint:#5f7889;
-  --gold:#d4b27a;--gold-2:#ead1a0;--aqua:#56e6dc;--amber:#e8b875;--blue:#8fb4e0;--green:#8fd19e;--red:#e48b7f;
+  --gold:#f2c230;--gold-2:#ffe08a;--brown:#4a2c1a;--aqua:#56e6dc;--amber:#e8b875;--blue:#8fb4e0;--green:#8fd19e;--red:#e48b7f;
   --radius:14px;--header:60px;
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);background:var(--bg);font-synthesis:none;
 }
@@ -19,7 +19,7 @@ button{cursor:pointer}
 .brand{display:flex;align-items:center;gap:11px;min-width:0}
 .logo{width:36px;height:36px;border-radius:10px;display:block;object-fit:cover;background:#fff;flex:none}
 .brand h1{margin:0;font-size:14px;letter-spacing:.16em;white-space:nowrap}
-.brand h1 span{color:#fc8823}
+.brand h1 span{color:#f2c230}
 .brand small{display:block;font-size:9px;letter-spacing:.2em;color:var(--muted);font-weight:700;white-space:nowrap}
 .kpis{display:flex;gap:8px;margin:0 auto}
 .kpi{display:flex;align-items:baseline;gap:7px;padding:6px 12px;border:1px solid var(--line);border-top-color:#b69b6888;border-radius:10px;background:linear-gradient(160deg,#132c3b,#0c1d2a)}
@@ -65,7 +65,7 @@ button{cursor:pointer}
 .demo-list .list-toggle span{color:#8ea0b5;font-size:12px}
 .demo-list.collapsed{max-height:none}
 .demo-list.collapsed h2{margin:0}
-.demo-list h3{margin:10px 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#d4a853}
+.demo-list h3{margin:10px 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#f2c230}
 .demo-list ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
 .demo-list li button{width:100%;display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;border:1px solid transparent;background:none;text-align:left;font-size:13px;color:#eef1f5}
 .demo-list li button:hover,.demo-list li button.on{background:#17263a;border-color:#22344a}
@@ -168,7 +168,7 @@ dialog textarea,dialog input,dialog select{width:100%;background:#0a1c2b;border:
 #editor.reading form{display:flex;flex-direction:column;height:100%}
 #editor.reading #editor-fields{flex:1;display:flex;flex-direction:column;min-height:0}
 #editor.reading .result-content{flex:1;max-height:none;min-height:0;font-size:14.5px;padding:18px 22px}
-.result-content.md h3,.result-content.md h4,.result-content.md h5,.result-content.md h6{margin:16px 0 6px;color:#e3c27a;font-size:15px}
+.result-content.md h3,.result-content.md h4,.result-content.md h5,.result-content.md h6{margin:16px 0 6px;color:#f2c230;font-size:15px}
 .result-content.md h3{font-size:17px}.result-content.md p{margin:6px 0}.result-content.md ul,.result-content.md ol{margin:6px 0;padding-left:22px}
 .result-content.md li{margin:3px 0}.result-content.md b{color:#fff}.result-content.md code{background:#12324a;padding:1px 5px;border-radius:4px}
 .result-content.md hr{border:0;border-top:1px solid #34576b;margin:12px 0}
@@ -223,8 +223,8 @@ body.panel-open .office-zoom{margin-right:calc(min(420px,100% - 120px) + 14px)}
 #editor.reading #rework{align-self:flex-start;width:auto}
 #editor:not(.compact):not(.reading) #editor-fields>label:first-child{grid-column:1/-1}
 
-.ai-settings label.ai-auto{display:flex!important;flex-direction:row;justify-content:flex-start;text-align:left;align-items:center;gap:8px;margin:0!important;color:#e3c27a!important;font-size:12.5px!important;flex-basis:100%}
-.ai-auto input{width:auto!important;margin:0!important;accent-color:#e3c27a}
+.ai-settings label.ai-auto{display:flex!important;flex-direction:row;justify-content:flex-start;text-align:left;align-items:center;gap:8px;margin:0!important;color:#f2c230!important;font-size:12.5px!important;flex-basis:100%}
+.ai-auto input{width:auto!important;margin:0!important;accent-color:#f2c230}
 .ai-auto input{flex:none}
 .data-tools .ai-auto input{flex:none!important;min-width:0!important;width:16px!important;height:16px;padding:0}
 
@@ -236,3 +236,5 @@ body.panel-open .office-zoom{margin-right:calc(min(420px,100% - 120px) + 14px)}
 .result-bar .spacer{flex:1}
 .result-bar .model-note{margin:0 0 8px}
 #editor.reading .result-bar button{width:auto}
+.card-title .face{width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;border:2px solid var(--gold)}
+.card-title .face.letter{display:inline-grid;place-items:center;font-size:13px;font-weight:700;background:#33475a;color:#fff}

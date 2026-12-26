@@ -1,33 +1,35 @@
-// Staff design for SERVICE 24/7: one look per department.
-// Every look shares the brand: an ID card on a lanyard in the department colour, and the company green (#155a47) / orange (#fc8823).
-// `style` picks the garment cut in human.js: suit, blazer, polo, vest, hoodie, shirt, tech.
-export const BRAND={green:'#155a47',orange:'#fc8823'};
+// Staff design for SERVICE 24/7: one colour per department. `style` picks the garment cut in human.js.
+export const BRAND={yellow:'#f2c230',brown:'#4a2c1a',cream:'#fbf3df'};
+const BROWN=BRAND.brown;
 
+// SERVICE 24/7 uniform, after the reference the user supplied: long-sleeve polo with a dark brown collar.
+// Every department wears the same cut in its own colour, so a room reads at a glance; the colour also tints the ID lanyard.
+// Field technicians (D5) wear the full reference look: yellow polo, brown apron with logo, yellow cap, wrench and pen.
 export const DEPT_UNIFORMS={
-  d1:{name:'Ban Giám đốc',style:'suit',color:'#c9a15a',jacket:'#20252e',top:'#f4f1ea',bottom:'#20252e',tie:'#6b1f2a',pocket:'#c9a15a',skirtF:true,
-    note:'Vest than chì may đo, sơ mi trắng, cà vạt đỏ rượu, khăn cài túi vàng đồng. Nữ: vest và chân váy bút chì cùng màu.'},
-  d2:{name:'Rao vặt & Chợ phiên',style:'polo',color:BRAND.orange,top:BRAND.orange,collar:BRAND.green,bottom:'#c8b48f',prop:'tablet',
-    note:'Áo polo cam thương hiệu cổ xanh, quần kaki be. Cầm máy tính bảng để duyệt và hỗ trợ đăng tin.'},
-  d3:{name:'Phát triển đối tác',style:'blazer',color:'#4f8fd6',jacket:'#1f3a63',top:'#dbe7f4',bottom:'#3a4250',pocket:BRAND.green,prop:'folder',
-    note:'Blazer xanh navy, sơ mi xanh nhạt không cà vạt, khăn cài túi xanh thương hiệu. Cầm bìa hồ sơ hợp đồng đối tác.'},
-  d4:{name:'Kỹ thuật nền tảng',style:'hoodie',color:'#4fd1c5',jacket:'#2a2f3a',top:'#3a4150',trim:'#4fd1c5',bottom:'#2f3f5c',prop:'laptop',
-    note:'Áo hoodie xám than viền ngọc, quần jean. Kỹ sư mang laptop, phong cách thoải mái.'},
-  d5:{name:'Ngành hàng Dịch vụ 24/7',style:'tech',color:'#19c2c8',prop:'toolbox',
-    note:'Đồng phục kỹ thuật viên xanh teal viền cyan, quần túi hộp. Mang hộp dụng cụ và máy tính bảng nhận đơn.'},
-  d6:{name:'Marketing & Tăng trưởng',style:'blazer',color:'#e56b6b',jacket:'#d9605a',top:'#1d1f24',bottom:'#2c3240',prop:'phone',
-    note:'Blazer san hô trên áo thun đen, quần jean tối. Năng động, sáng tạo; cầm điện thoại quay nội dung.'},
-  d7:{name:'Hỗ trợ khách hàng',style:'vest',color:BRAND.green,jacket:BRAND.green,top:'#f6f4ef',bottom:'#2a2f38',headset:true,
-    note:'Gile xanh thương hiệu trên sơ mi trắng, tai nghe có micro để nghe máy tổng đài.'},
-  d8:{name:'Doanh nghiệp & Nhà thầu',style:'blazer',color:'#b9824a',jacket:'#6b4a2e',top:'#e7edf3',bottom:'#3b3f46',tie:'#1f3a6d',prop:'clipboard',
-    note:'Blazer nâu tweed, sơ mi trắng, cà vạt xanh đậm. Cầm bảng kẹp hồ sơ khảo sát công trình.'},
-  d9:{name:'Kế toán – Gói tin',style:'vest',color:'#7cc47f',jacket:'#2c3e50',top:'#ffffff',bottom:'#2c3e50',tie:'#3a5a40',glasses:true,skirtF:true,
-    note:'Gile xanh đen trên sơ mi trắng, cà vạt xanh rêu, kính gọng mảnh. Gọn gàng, chính xác.'},
-  d10:{name:'Nhân sự – Hành chính',style:'blazer',color:'#b9a6e0',jacket:'#8e7cc3',top:'#f7f3fb',bottom:'#4a4458',prop:'clipboard',skirtF:true,
-    note:'Blazer tím oải hương trên áo trắng, chân váy hoặc quần xám tím. Thân thiện, cầm bảng kẹp danh sách.'},
-  d11:{name:'Kiểm duyệt & Xác minh',style:'shirt',color:'#e56b6b',top:'#22252b',bottom:'#22252b',tie:'#a32630',prop:'tablet',shield:true,
-    note:'Sơ mi đen, cà vạt đỏ, phù hiệu khiên bạc trên ngực. Cầm máy tính bảng soi tin vi phạm.'},
-  d12:{name:'Vận hành đơn & Khiếu nại',style:'polo',color:'#5fb39a',top:BRAND.green,collar:BRAND.orange,bottom:'#2a2f38',headset:true,prop:'tablet',
-    note:'Áo polo xanh thương hiệu cổ cam, tai nghe một bên để điều phối đơn và xử lý khiếu nại.'}
+  d1:{name:'Ban Giám đốc',style:'blazer',color:'#c99a2e',top:'#c99a2e',collar:BROWN,jacket:'#3b2417',bottom:'#2a1a12',pocket:BRAND.yellow,skirtF:true,
+    note:'Polo vàng đồng cổ nâu, khoác blazer nâu sô-cô-la, khăn cài túi vàng. Màu đậm nhất trong bảng, dành cho lãnh đạo.'},
+  d2:{name:'Rao vặt & Chợ phiên',style:'polo',color:'#f08a24',top:'#f08a24',collar:BROWN,bottom:'#3b2a20',prop:'tablet',
+    note:'Polo cam cổ nâu, quần nâu. Cam là màu chợ phiên, nổi bật khi đứng quầy; cầm máy tính bảng duyệt tin.'},
+  d3:{name:'Phát triển đối tác',style:'polo',color:'#2f7fd1',top:'#2f7fd1',collar:BROWN,bottom:'#2a2f38',prop:'folder',
+    note:'Polo xanh dương cổ nâu, màu của sự tin cậy khi đi gặp đối tác; cầm bìa hồ sơ hợp đồng.'},
+  d4:{name:'Kỹ thuật nền tảng',style:'polo',color:'#16a3a3',top:'#16a3a3',collar:BROWN,bottom:'#23303d',prop:'laptop',
+    note:'Polo xanh ngọc cổ nâu, quần jean tối; kỹ sư mang laptop.'},
+  d5:{name:'Ngành hàng Dịch vụ 24/7',style:'polo',color:BRAND.yellow,top:BRAND.yellow,collar:BROWN,bottom:'#3b2417',apron:BROWN,cap:BRAND.yellow,prop:'toolbox',
+    note:'Theo ảnh mẫu: polo vàng cổ nâu, tạp dề nâu, mũ lưỡi trai vàng vành nâu, cờ lê và bút ở tạp dề. Đi lại mang hộp dụng cụ.'},
+  d6:{name:'Marketing & Tăng trưởng',style:'polo',color:'#e0457b',top:'#e0457b',collar:BROWN,bottom:'#2c2430',prop:'phone',
+    note:'Polo hồng cổ nâu, màu sáng tạo và năng động; cầm điện thoại quay nội dung.'},
+  d7:{name:'Hỗ trợ khách hàng',style:'polo',color:'#43a047',top:'#43a047',collar:BROWN,bottom:'#2a2f2a',headset:true,
+    note:'Polo xanh lá cổ nâu, màu thân thiện, dễ chịu; đeo tai nghe có micro để nghe tổng đài.'},
+  d8:{name:'Doanh nghiệp & Nhà thầu',style:'polo',color:'#a0632e',top:'#a0632e',collar:BROWN,bottom:'#3a3028',prop:'clipboard',
+    note:'Polo nâu đất cổ nâu đậm, màu công trình; cầm bảng kẹp hồ sơ khảo sát.'},
+  d9:{name:'Kế toán – Gói tin',style:'polo',color:'#1f4e79',top:'#1f4e79',collar:BROWN,bottom:'#1f2a38',glasses:true,skirtF:true,
+    note:'Polo xanh navy cổ nâu, kính gọng mảnh. Màu trầm cho bộ phận cần sự chính xác.'},
+  d10:{name:'Nhân sự – Hành chính',style:'polo',color:'#8e63c9',top:'#8e63c9',collar:BROWN,bottom:'#3a3048',prop:'clipboard',skirtF:true,
+    note:'Polo tím cổ nâu, màu mềm mại, gần gũi; cầm bảng kẹp danh sách nhân sự.'},
+  d11:{name:'Kiểm duyệt & Xác minh',style:'polo',color:'#c62828',top:'#c62828',collar:BROWN,bottom:'#2a1f1f',prop:'tablet',shield:true,
+    note:'Polo đỏ cổ nâu, phù hiệu khiên bạc trên ngực. Đỏ báo hiệu vai trò gác cổng, chặn tin vi phạm.'},
+  d12:{name:'Vận hành đơn & Khiếu nại',style:'polo',color:'#5c7a8a',top:'#5c7a8a',collar:BROWN,bottom:'#26303a',headset:true,prop:'tablet',
+    note:'Polo xám xanh cổ nâu, tai nghe để điều phối đơn; cầm máy tính bảng theo dõi khiếu nại.'}
 };
 
 // buildHuman options for a department's staff member. mode: 'sit' | 'stand' | 'walk'. Props only in standing/walking hands.
@@ -37,7 +39,7 @@ export function uniformLook(deptId,{mode='sit',rnd=Math.random}={}){
   const hands=mode!=='sit';
   return {outfit:u.style,jacket:['suit','blazer','vest','hoodie'].includes(u.style)?u.jacket:null,top:u.top,bottom:u.bottom,
     tie:u.tie||false,collarColor:u.collar,pocket:u.pocket,trim:u.trim,badge:u.color,headset:!!u.headset,shield:!!u.shield,
-    glasses:u.glasses?true:undefined,skirtOk:!!u.skirtF,
+    glasses:u.glasses?true:undefined,skirtOk:!!u.skirtF,apron:u.apron,seated:!hands,cap:u.cap,brim:u.cap?BROWN:undefined,
     tablet:hands&&u.prop==='tablet',toolbox:hands&&u.prop==='toolbox',clipboard:hands&&u.prop==='clipboard',folder:hands&&u.prop==='folder',
     laptop:hands&&u.prop==='laptop',phone:hands&&u.prop==='phone'};
 }

@@ -209,7 +209,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   }
   // people walking: one around the centre aisle, one along the window
   [loop,[[-6.2,-5.1],[6.2,-5.1],[6.2,-4.6],[-6.2,-4.6]]].forEach((points,k)=>{const p=createPerson(index*3+k+11,1);scene.add(p.root);walkers.push(createWalker(p,points,{speed:.55+k*.1,offset:k*.37}))});
-  const presenter=createPerson(index+23,1,{look:tech?{uniform:'tech',tablet:true,toolbox:true,badge:'#19c2c8'}:uniformLook(space.id,{mode:'stand',rnd:()=>.3})});presenter.root.position.set(-6.5,0,kind==='meeting'?-4.2:-1.4);presenter.root.rotation.y=kind==='meeting'?-.3:-Math.PI/2+.5;scene.add(presenter.root);standers.push(presenter);
+  const presenter=createPerson(index+23,1,{look:uniformLook(space.id,{mode:'stand',rnd:()=>.3})});presenter.root.position.set(-6.5,0,kind==='meeting'?-4.2:-1.4);presenter.root.rotation.y=kind==='meeting'?-.3:-Math.PI/2+.5;scene.add(presenter.root);standers.push(presenter);
 
   // ---------- camera ----------
   const view={target:new THREE.Vector3(),distance:15,yaw:.5,pitch:.5},goal={target:new THREE.Vector3(),distance:15,yaw:.5,pitch:.5};
