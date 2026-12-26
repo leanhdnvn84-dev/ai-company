@@ -6,7 +6,7 @@ export const bodyPhoto=n=>`/staff/${n}.webp`;
 export const facePhoto=n=>`/staff/${n}-face.webp`;
 // The same employee id always gets the same face of the stated gender.
 // Caps and headsets belong to one department, so others never get those photos.
-const DEPT_ONLY=[1,2,5,14];
+export const DEPT_ONLY=[1,2,5,14];
 export function employeeFace(id,gender,department){
   const pool=Object.keys(STAFF_PHOTOS).filter(n=>STAFF_PHOTOS[n]===(gender==='male'?'m':'w')&&(!DEPT_ONLY.includes(+n)||DEPT_PHOTOS[department]?.includes(+n)));
   return facePhoto(pool[[...String(id)].reduce((h,c)=>h*31+c.charCodeAt(0)>>>0,7)%pool.length]);

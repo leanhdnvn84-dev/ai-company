@@ -1,7 +1,6 @@
-import {uniformLook} from './uniforms.js';
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {createPerson,createWalker} from './people.js';
+import {photoPerson,photosFor} from './photo-person.js';
 import {laptop,tower,monitor as pcMonitor,solderStation,magnifier,partsBin,boxShelfRow,printer,SCREEN_COLORS} from './techprops.js';
 import {marbleTexture,woodTexture,rugTexture,skyTexture,artTexture,keyboardTexture,cityTexture} from './textures.js';
 
@@ -21,10 +20,9 @@ export const ROOM_VIEWS={
  * kind: 'dept' | 'director' | 'meeting' | 'ops'
  */
 export function createRoomScene(space,index,initialActivity={total:0,review:0},{kind='dept',tasks=[],renderer=null,staff=[]}={}){
-  // seated people take the gender of the department's employees, in order; extra seats stay random
-  const genders=staff.map(e=>e.gender==='female'?true:e.gender==='male'?false:undefined);let gi=0;
+  // the room's staff are photos matching the employees' stated gender
+  const people=photosFor(space.id,staff.map(e=>e.gender==='female'?true:e.gender==='male'?false:undefined)).map(photoPerson);
   const tech=space.id==='d5';
-  const staffPerson=seed=>createPerson(seed,1,{f:genders[gi++],look:uniformLook(space.id,{mode:'sit',rnd:()=>((seed*9301+49297)%233280)/233280})});
   const scene=new THREE.Scene();
   const sky=skyTexture();scene.background=sky;
   let pmrem=null,envTexture=null;
@@ -118,7 +116,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   // a chair with rotation ry faces the same way as a person with rotation ry (backrest behind the sitter)
   const chair=(x,z,ry,mat=M.leatherDark,parent=scene)=>{const g=group(x,0,z,ry,parent);rbox(.62,.12,.6,.08,mat,0,.5,0,g);rbox(.6,.7,.1,.05,mat,0,.92,-.27,g);cyl(.04,.04,.42,M.chrome,0,.24,0,g,8);for(let k=0;k<5;k++){const a=k*Math.PI*2/5;box(.34,.03,.05,M.chrome,Math.cos(a)*.17,.04,Math.sin(a)*.17,g).rotation.y=-a}return g};
   const monitor=(x,y,z,ry,w=.95,h=.56,parent=scene,mat=screenMat)=>{const g=group(x,y,z,ry,parent);box(w+.04,h+.04,.035,M.black,0,h/2+.16,0,g);add(new THREE.PlaneGeometry(w,h),mat,0,h/2+.16,.02,g,{cast:false});box(.05,.17,.05,M.chrome,0,.08,-.03,g);box(.28,.015,.18,M.chrome,0,0,-.02,g);return g};
-  const workstation=(x,z,ry=0,{dual=true,seated=true}={})=>{
+  const workstation=(x,z,ry=0,{dual=true}={})=>{
     const g=group(x,0,z,ry);
     rbox(2.3,.06,1.05,.04,M.walnut,0,.76,0,g);box(1.1,.005,.5,M.leatherDark,0,.795,.15,g);
     for(const dx of [-1.02,1.02])box(.05,.74,.9,M.brass,dx,.37,0,g);
@@ -128,8 +126,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
     const lamp=group(-.95,.79,-.25,0,g);cyl(.08,.1,.03,M.brass,0,.015,0,lamp,16);cyl(.012,.012,.42,M.brass,0,.22,0,lamp,6);cyl(.07,.12,.12,M.brass,0,.44,0,lamp,16);cyl(.1,.1,.01,M.emissive,0,.38,0,lamp,16);
     cyl(.04,.035,.09,M.cream,.82,.84,.2,g,12);box(.3,.02,.22,M.paper,-.62,.8,.18,g).rotation.y=.2;
     chair(0,.62,Math.PI,M.leatherDark,g);
-    let person=null;if(seated){person=staffPerson(index*5+Math.round(x*3+z+9));person.sit();person.root.position.set(0,.06,.64);person.root.rotation.y=Math.PI;g.add(person.root)}
-    return {g,person};
+    return g;
   };
   const sofa=(x,z,ry,len=2.2)=>{const g=group(x,0,z,ry),n=Math.max(1,Math.round(len/.75));rbox(len,.4,.9,.12,M.leather,0,.32,0,g);rbox(len,.55,.22,.1,M.leather,0,.7,-.36,g);for(const s of [-1,1])rbox(.22,.55,.9,.08,M.leather,s*(len/2-.11),.5,0,g);for(let k=0;k<n;k++)rbox(len/n-.06,.12,.66,.1,M.leather,-len/2+(k+.5)*len/n,.58,.07,g);for(const s of [-1,1])for(const t of [-1,1])cyl(.03,.02,.12,M.brass,s*(len/2-.15),.06,t*.35,g,8);return g};
   const coffeeTable=(x,z,r=.6)=>{cyl(r,r,.05,M.marbleDark,x,.42,z,scene,40);cyl(.06,.06,.38,M.brass,x,.2,z,scene,12);cyl(r*.6,r*.6,.03,M.brass,x,.02,z,scene,30);box(.22,.04,.16,M.book[1],x-.15,.46,z+.05);cyl(.05,.04,.1,M.cream,x+.2,.49,z-.1,scene,12)};
@@ -139,7 +136,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   const display=(x,y,z,ry,w=2.6,h=1.46)=>{const g=group(x,y,z,ry);box(w+.08,h+.08,.06,M.black,0,0,0,g);add(new THREE.PlaneGeometry(w,h),chartMat,0,0,.035,g,{cast:false});box(w+.2,.03,.08,M.brass,0,-h/2-.08,.02,g);return g};
 
   // ---------- layouts ----------
-  let focusPerson=null;const seated=[],walkers=[],standers=[];
+  
   box(10,.01,6,M.rug,0,.005,1.6);
   plant(-7.2,-5.2,1.15);plant(7.2,-5.2,1.05);plant(7.2,5.2,.85);
   art(-7.78,2.3,2.4,Math.PI/2,index+1);
@@ -153,19 +150,17 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
     if(shop){for(let k=0;k<3;k++)putT(laptop({screen:SCREEN_COLORS[k]}),-.75+k*.75,.94,.12,0,c);putT(pcMonitor({screen:'#7f9cf5'}),-.4,.94,-.3,0,c);putT(printer(),.6,.94,-.28,0,c)}
     else{putT(tower({open:true,rgb:'#4fd1c5'}),-.6,.94,0,-Math.PI/2,c);putT(tower({open:true,rgb:'#c98bd6'}),.1,.94,0,-Math.PI/2,c);putT(laptop({back:true,open:false}),.75,.94,.15,0,c);putT(magnifier(),.75,.94,-.3,0,c)}}
   }else bookshelf(7.62,0,-Math.PI/2);
-  let loop=[[-2.4,-1.2],[2.4,-1.2],[2.4,1.1],[-2.4,1.1]];
   if(kind==='meeting'){
     rbox(7,.08,2.2,.9,M.marbleDark,0,.78,-.2);for(const dx of [-2.4,0,2.4])box(.5,.74,.5,M.brass,dx,.37,-.2);
     const spots=[];for(const dx of [-2.7,-1.35,0,1.35,2.7])spots.push([dx,-1.75,0],[dx,1.35,Math.PI]);
-    spots.forEach(([dx,dz,ry],i)=>{chair(dx,dz,ry,M.leather);if(i%3!==2){const p=staffPerson(i+index);p.sit();p.root.position.set(dx,.06,dz);p.root.rotation.y=ry;scene.add(p.root);seated.push(p)}});
+    spots.forEach(([dx,dz,ry])=>{chair(dx,dz,ry,M.leather)});
     display(-3.2,2.3,-5.85,0,4.2,2.36);pendant(-2,-.2);pendant(2,-.2);
     sofa(5.2,3.9,-Math.PI/2);coffeeTable(3.9,3.9,.45);
-    loop=[[-4.2,-2.7],[3.6,-2.7],[3.6,2.4],[-4.2,2.4]];
   }else{
     // dept, director and ops share the "focus desk" at (0,-3.3) used by the close-up preset
-    const main=workstation(0,-3.3,0,{dual:kind!=='director'});if(main.person){seated.push(main.person);focusPerson=main.person}
+    workstation(0,-3.3,0,{dual:kind!=='director'});
     if(kind==='director')display(-3.6,2.2,-5.85,0,3,1.68);
-    else for(const dx of [-4.6,4.6]){const ws=workstation(dx,-3.2,0);if(ws.person)seated.push(ws.person)}
+    else for(const dx of [-4.6,4.6])workstation(dx,-3.2,0);
     if(kind==='ops'){for(let r=0;r<2;r++)for(let c=0;c<3;c++)display(-7.7,1.5+r*1.5,-3.4+c*2.75,Math.PI/2,2.6,1.4)}
     else if(kind!=='director')display(-7.7,2.2,-1.4,Math.PI/2,3,1.68);
     pendant(0,-3.1);pendant(-4.6,-3);pendant(4.6,-3);
@@ -207,9 +202,7 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
     }
     return false;
   }
-  // people walking: one around the centre aisle, one along the window
-  [loop,[[-6.2,-5.1],[6.2,-5.1],[6.2,-4.6],[-6.2,-4.6]]].forEach((points,k)=>{const p=createPerson(index*3+k+11,1);scene.add(p.root);walkers.push(createWalker(p,points,{speed:.55+k*.1,offset:k*.37}))});
-  const presenter=createPerson(index+23,1,{look:uniformLook(space.id,{mode:'stand',rnd:()=>.3})});presenter.root.position.set(-6.5,0,kind==='meeting'?-4.2:-1.4);presenter.root.rotation.y=kind==='meeting'?-.3:-Math.PI/2+.5;scene.add(presenter.root);standers.push(presenter);
+  people.forEach((p,k)=>{const [x,z]=(kind==='meeting'?[[-4.4,-.2],[4.4,-.2]]:[[-1.8,-1],[1.8,-1]])[k];p.root.position.set(x,0,z);scene.add(p.root)});
 
   // ---------- camera ----------
   const view={target:new THREE.Vector3(),distance:15,yaw:.5,pitch:.5},goal={target:new THREE.Vector3(),distance:15,yaw:.5,pitch:.5};
@@ -218,16 +211,11 @@ export function createRoomScene(space,index,initialActivity={total:0,review:0},{
   setView('room');view.target.copy(goal.target);Object.assign(view,{distance:goal.distance,yaw:goal.yaw,pitch:goal.pitch});
   const place=()=>{const cp=Math.cos(view.pitch);camera.position.set(view.target.x+Math.sin(view.yaw)*cp*view.distance,view.target.y+Math.sin(view.pitch)*view.distance,view.target.z+Math.cos(view.yaw)*cp*view.distance);camera.lookAt(view.target)};place();
   const ray=new THREE.Raycaster(),headPos=new THREE.Vector3();
-  if(focusPerson)focusPerson.hideInDesk=true;
   let lastT=0;
   const update=t=>{
     const dt=Math.min(.25,Math.max(0,t-lastT));lastT=t;const k=1-Math.exp(-dt*4.5);view.target.lerp(goal.target,k);view.distance+=(goal.distance-view.distance)*k;view.pitch+=(goal.pitch-view.pitch)*k;view.yaw+=(goal.yaw-view.yaw)*k;place();
     for(const w of walls){const c=w.axis==='x'?camera.position.x:camera.position.z;w.g.visible=w.sign>0?c<w.edge-.15:c>w.edge+.15}
-    seated.forEach((p,i)=>{p.type(t+i*.7,(activity.active||activity.total)?1:.35);
-      // hide a figure the close-up camera would pass through (over-the-shoulder desk view)
-      p.root.getWorldPosition(headPos);headPos.y+=1.15;p.root.visible=!(p.hideInDesk&&current==='desk')&&camera.position.distanceTo(headPos)>1.3});
-    walkers.forEach(w=>w.update(t));
-    standers.forEach(p=>(activity.review?p.gesture(t):p.idle(t)));
+    camera.updateMatrixWorld();people.forEach(p=>p.face(camera));
     const tick=Math.floor(t*2);if(tick!==screenTick){screenTick=tick;drawScreens(t)}
   };
   return {

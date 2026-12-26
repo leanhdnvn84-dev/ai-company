@@ -4,16 +4,15 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {departments,sharedSpaces,findSpace,tasksForSpace} from './model.js';
 import {summarizeDepartments,countTasks} from './office-state.js';
 import {createRoomScene,ROOM_VIEWS} from './room.js';
-import {photoPerson,photoFor,PHOTO_ROOMS} from './photo-person.js';
+import {photoPerson,photosFor} from './photo-person.js';
 import {laptop,tower,monitor as pcMonitor,printer,boxShelfRow,solderStation,magnifier,partsBin,cardTerminal,SCREEN_COLORS,labelSign} from './techprops.js';
-import {buildHuman,material as humanMat} from './human.js';
-import {uniformLook,DEPT_UNIFORMS} from './uniforms.js';
+import {DEPT_UNIFORMS} from './uniforms.js';
 import {makeFX,highQualityDefault,setQualityPref} from './render-fx.js';
 import {marbleTexture,woodTexture} from './textures.js';
 
 // Office overview built to match the "AI Company 3D – bản demo giao diện mới" artifact:
 // a 4×3 grid of glass rooms with coloured carpets, door signs, floating count labels,
-// articulated staff with name tags, corridor walkers, orbit camera and fly-in on click.
+// photo staff with name tags, orbit camera and fly-in on click.
 // Counts and names come from the app's real tasks and employees, not random numbers.
 const FONT='"Be Vietnam Pro",Inter,system-ui,sans-serif';
 export const ROOM_COLORS=Object.values(DEPT_UNIFORMS).map(u=>u.color); // rooms share their uniform colour
@@ -23,6 +22,8 @@ const SHARED_COLORS=['#e3c27a','#b9a6e0','#4fd1c5'];
 const SW=12,SZ=-20;
 const RW=9,RD=7,GAP=3,COLS=4;
 const roomPos=i=>({x:(i%COLS-1.5)*(RW+GAP),z:(Math.floor(i/COLS)-1)*(RD+GAP)});
+// where the photo staff stand in each room [x, z]: clear of furniture and of the door sign
+const SPOTS={d1:[[-2.75,-.5],[2.75,-.5]],d2:[[1.4,.1]],d3:[[.9,.3]],d4:[[.6,.1]],d5:[[.8,0],[2.3,.7]],d6:[[.6,0]],d7:[[2,-.05]],d8:[[.5,.1]],d9:[[1.5,.2]],d10:[[-2.1,-2.4]],d11:[[1.6,.2]],d12:[[2.7,.2]],'a1':[[2.3,.2]],'a2':[[-3.7,.3],[3.7,.3]],'a3':[[1.8,0]]};
 const rr=(x,a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -57,10 +58,6 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   const canvasTex=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
 
   /* ---------- people ---------- */
-  const SKIN=['#f2cfae','#e6b590','#d29a74','#b47a56','#8f5b3d'];
-  const HAIR=['#16110d','#21170f','#3b2717','#5a3d26','#8a8580','#0e0e10'];
-  const SHIRT=['#2d4572','#f3f1ec','#7a2e3a','#2f5d50','#34363f','#c9a46a','#5a6e8c','#d9d2c3','#46325c'];
-  const PANTS=['#1d222c','#2a2e37','#3b404c','#4a3e31','#191c22'];
   const allPeople=[],hitMeshes=[];let pickables=[];
   function tagDraw(P){
     const x=P.tc.getContext('2d'),st=STAT[P.status];x.clearRect(0,0,360,84);
@@ -69,31 +66,16 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     x.fillStyle='#f2f0ea';x.textBaseline='middle';let fs=30;x.font=`700 ${fs}px ${FONT}`;while(x.measureText(P.name).width>280&&fs>18){fs-=2;x.font=`700 ${fs}px ${FONT}`}x.fillText(P.name,62,32);
     x.fillStyle='#9fb0c4';x.font=`500 20px ${FONT}`;x.fillText(st[0],62,60);P.tt.needsUpdate=true;
   }
-  function setBody(P,h){P.body=h.root;P.f=h.f;Object.assign(P,{hips:h.hips,chest:h.chest,head:h.head,sh:h.sh,el:h.el,hp:h.hp,kn:h.kn,eyes:h.eyes});P.root.add(h.root)}
-  // Swap a person's body for one of the given gender, keeping place, pose, name tag and click target.
-  function rebody(P,f){if(P.f===f)return;const old=P.body;P.root.remove(old);
-    const gone=new Set();old.traverse(m=>{if(m.isMesh)gone.add(m)});for(const arr of[hitMeshes,pickables])for(let k=arr.length-1;k>=0;k--)if(gone.has(arr[k]))arr.splice(k,1);
-    if(P.photo){const h=photoPerson(photoFor(DEPTS[P.dept].id,f));P.f=f;P.body=h.root;P.face=h.face;P.root.add(h.root)}
-    else setBody(P,buildHuman({rnd,f,...(P.look||{})}));
-    P.body.traverse(m=>{if(m.isMesh){m.userData.p=P;hitMeshes.push(m);pickables.push(m)}})}
-  function person(o){
-    if(o.photo){const h=photoPerson(o.photo),P={...o,f:h.f,root:new THREE.Group(),body:h.root,face:h.face};P.root.add(h.root);h.root.traverse(m=>{if(m.isMesh){m.userData.p=P;hitMeshes.push(m)}});return tagged(P,h.height+.5)}
-    // P.root is a wrapper so the body inside can be rebuilt (e.g. when an employee's gender is known)
-    if(o.headset)o={...o,look:{...o.look,headset:true}};
-    const P={...o,root:new THREE.Group(),ph:rnd()*10,blink:2+rnd()*4};setBody(P,buildHuman({rnd,f:o.f,...(o.look||{})}));
-    P.body.traverse(m=>{if(m.isMesh){m.userData.p=P;hitMeshes.push(m)}});
-    return tagged(P,2.05);
-  }
-  function tagged(P,y){
+  // Staff are full-body photos that turn towards the viewer. P.root keeps the place, tag and click target; the picture can be swapped.
+  function setPhoto(P,n){if(P.n===n)return;
+    if(P.body){P.root.remove(P.body);const gone=new Set();P.body.traverse(m=>{if(m.isMesh)gone.add(m)});for(const arr of[hitMeshes,pickables])for(let k=arr.length-1;k>=0;k--)if(gone.has(arr[k]))arr.splice(k,1)}
+    const h=photoPerson(n),live=!!P.body;P.n=n;P.f=h.f;P.body=h.root;P.face=h.face;P.root.add(h.root);
+    h.root.traverse(m=>{if(m.isMesh){m.userData.p=P;hitMeshes.push(m);if(live)pickables.push(m)}})}
+  function person(n,dept){
+    const P={root:new THREE.Group(),name:'',dept,status:'idle'};setPhoto(P,n);
     P.tc=document.createElement('canvas');P.tc.width=360;P.tc.height=84;P.tt=canvasTex(P.tc);
-    P.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:P.tt,depthTest:false,transparent:true}));P.tag.scale.set(1.15,.27,1);P.tag.renderOrder=10;P.tag.position.y=y;P.root.add(P.tag);
+    P.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:P.tt,depthTest:false,transparent:true}));P.tag.scale.set(1.15,.27,1);P.tag.renderOrder=10;P.tag.position.y=2.25;P.root.add(P.tag);
     tagDraw(P);allPeople.push(P);return P;
-  }
-  // each department wears its own look (uniforms.js); shared rooms keep varied business clothes
-  function newPerson(dept,status,extra){
-    const f=rnd()<.48,mode=extra?.mode||'sit';
-    const look=uniformLook(DEPTS[dept]?.id,{mode,rnd});
-    return person(Object.assign({f,name:'',dept,status,look},extra));
   }
 
   /* ---------- layout ---------- */
@@ -122,7 +104,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     x.fillStyle=d.col;x.fillRect(34,34,10,72);
     x.textBaseline='middle';let fs=52;x.font=`700 ${fs}px ${FONT}`;while(x.measureText(d.name).width>540&&fs>30){fs-=3;x.font=`700 ${fs}px ${FONT}`}
     x.fillStyle='#f4f1ea';x.fillText(d.name,62,56);
-    x.font=`500 26px ${FONT}`;x.fillStyle='#9fb0c4';x.fillText(d.role+' · '+d.people.length+' nhân viên',62,96);
+    x.font=`500 26px ${FONT}`;x.fillStyle='#9fb0c4';x.fillText(d.role+' · '+(d.crew||d.people.length)+' nhân viên',62,96);
     [['doing','Đang làm'],['review','Chờ KT'],['todo','Chờ xử lý']].forEach(([k,l],j)=>{
       const X=34+j*196;x.fillStyle='#172334';rr(x,X,126,182,56,14);x.fill();
       x.fillStyle=STAT[k][1];x.beginPath();x.arc(X+24,154,9,0,7);x.fill();
@@ -145,7 +127,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   }
   /* ---------- per-department interiors: each room gets its own modern scene ---------- */
   const FLOORS={d1:'#2a2622',d2:'#e9e4da',d3:'#3a3430',d4:'#2b3138',d5:'#59606a',d6:'#d9d3c8',d7:'#2d3a47',d8:'#8d8576',d9:'#3d3529',d10:'#4a5560',d11:'#3a3f47',d12:'#20262e'};
-  function furnish(id,g,{seat,station,stand,face,photo}){
+  function furnish(id,g,{seat,station,face}){
     const B=(w,h,dd,c,x,y,z,r=.6,m=0,ex)=>mesh(box(w,h,dd),M(c,r,m,ex),x,y,z,g);
     const glow=(c,k=.8)=>({emissive:c,emissiveIntensity:k});
     const scr=(w,h,x,y,z,ry=0,c='#3fa7d6')=>{const s=new THREE.Group();s.position.set(x,y,z);s.rotation.y=ry;g.add(s);mesh(box(w,h,.05),frameM,0,0,0,s);mesh(box(w-.08,h-.08,.01),M('#0d1824',.3,0,glow(c,.6)),0,0,.03,s,false);return s};
@@ -155,7 +137,6 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     case 'd1':{ // executive boardroom: walnut table, leather chairs, video wall
       B(4.2,.08,1.4,'#3a2416',0,.76,-.4,.35);for(const s of[-1,1])B(.12,.72,1,'#c9a15a',s*1.7,.37,-.4,.3,.8);
       for(const x of[-1.4,0,1.4]){chair(g,x,-1.55,Math.PI);chair(g,x,.75,0)}
-      PHOTO_ROOMS.d1.forEach((n,k)=>photo(n,k?2.75:-2.75,-.5));
       scr(3.6,1.2,0,1.4,-3.3);B(1.4,.9,.5,'#1d1d22',3.4,.45,2.6,.5);plant(g,-3.6,2.4,1.2);break}
     case 'd2':{ // computer showroom: laptop tables, PC build display, printers, retail shelving, checkout
       for(const y of[.55,1.1,1.65]){B(7.6,.04,.4,'#e8e2d6',0,y,-3.15,.5);put(boxShelfRow(7.4,Math.round(y*10)),-3.7,y+.02,-3.12)}
@@ -165,27 +146,27 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
       put(tower({rgb:'#4fd1c5'}),-3.75,.765,1.55);put(tower({rgb:'#c98bd6',open:true}),-2.25,.765,1.55,-Math.PI/2);put(pcMonitor({screen:'#7f9cf5'}),-3,.765,1.45);
       B(1,.55,.55,'#e8e2d6',3.7,.28,-1.2,.5);put(printer(),3.7,.555,-1.3);put(printer(),3.7,0,-.4);
       B(2.2,1,.6,'#2b2420',2.6,.5,2.1,.4);B(2.3,.05,.7,'#c9a15a',2.6,1.02,2.1,.3,.8);put(pcMonitor({w:.4,h:.26}),2.2,1.045,2,Math.PI);put(cardTerminal(),3.1,1.045,2.25);put(laptop({open:false}),2.8,1.045,1.95);
-      stand(2.6,1.45,0);stand(-1.2,-.35,Math.PI*.85);stand(.4,-.3,Math.PI*1.1);stand(-3,2.35,Math.PI);break}
+      break}
     case 'd3':{ // B2B consulting lounge: two sofas, coffee table, proposal screen
       for(const s of[-1,1]){B(2.2,.42,.85,'#5a4a3c',-1.2,.21,s*1.15-.2,.9);B(2.2,.5,.2,'#5a4a3c',-1.2,.6,s*1.55-.2,.9)}
       B(1.2,.05,.7,'#c9a15a',-1.2,.42,-.2,.3,.7);for(const s of[-1,1])face(-1.2+s*.5,s*1.05-.2,-1.2,-.2,'read',true); // on the sofa, no office chair
       scr(2.2,1.1,-1.2,1.45,-3.3);station(2.6,-1.3,true);station(2.6,1.6,true);break}
     case 'd4':{ // IT solutions: server racks with LEDs + multi-monitor engineering desks
       for(const x of[-3.6,-2.8,-2]){B(.7,2.1,.8,'#15191f',x,1.05,-2.9,.4,.5);for(let k=0;k<10;k++)B(.5,.02,.01,k%3?'#4fd1c5':'#7cc47f',x,.2+k*.18,-2.49,.3,0,glow(k%3?'#4fd1c5':'#7cc47f',1.2))}
-      station(.8,-1.4,true);station(3,-1.4,true);B(2.4,.06,.9,'#9aa3b5',1.9,.85,1.7,.4,.6);put(tower({rgb:'#4fd1c5'}),1,.88,1.6);put(tower({open:true,rgb:'#7cc47f'}),1.6,.88,1.6,-Math.PI/2);put(laptop({screen:'#4fd1c5'}),2.4,.88,1.65);put(pcMonitor({w:.45,h:.27}),2.9,.88,1.45);stand(1.9,2.5,Math.PI,'stand');break} // staging bench: configuring PCs before delivery
+      station(.8,-1.4,true);station(3,-1.4,true);B(2.4,.06,.9,'#9aa3b5',1.9,.85,1.7,.4,.6);put(tower({rgb:'#4fd1c5'}),1,.88,1.6);put(tower({open:true,rgb:'#7cc47f'}),1.6,.88,1.6,-Math.PI/2);put(laptop({screen:'#4fd1c5'}),2.4,.88,1.65);put(pcMonitor({w:.45,h:.27}),2.9,.88,1.45);break} // staging bench: configuring PCs before delivery
     case 'd5':{ // repair workshop: ESD benches with opened laptops and PCs, parts wall, burn-in table, intake counter
       for(const z of[-1.7,.5]){B(3.8,.06,.9,'#3b6e58',-1.9,.88,z,.6);for(const s of[-1,1])B(.06,.85,.8,'#9aa3b5',-1.9+s*1.8,.43,z,.3,.8);
         put(laptop({back:true,open:false}),-3.3,.91,z);put(laptop({screen:'#e8a04f'}),-2.65,.91,z-.05);put(tower({open:true,rgb:'#7cc47f'}),-1.8,.91,z-.1,-Math.PI/2);
         put(solderStation(),-1.05,.91,z-.15);put(magnifier(),-.55,.91,z-.25);
-        stand(-2.3,z+.75,Math.PI,'stand')}
+        }
       for(const y of[.25,.65,1.05,1.45]){B(3,.04,.36,'#9aa3b5',2.8,y,-3.15,.4,.7);for(let k=0;k<10;k++)put(partsBin(['#e88a5a','#f2c14e','#6fa8dc','#7cc47f'][(k+Math.round(y*10))%4]),1.45+k*.3,y+.02,-3.15)}
       B(1.8,.05,.8,'#1b222d',3.2,.74,-.9,.4,.4);for(const s of[-1,1])B(.06,.72,.7,'#9aa3b5',3.2+s*.85,.36,-.9,.3,.8);
       for(const k of[0,1,2])put(tower({rgb:['#4fd1c5','#7cc47f','#e8a04f'][k]}),2.6+k*.6,.765,-.75);put(pcMonitor({w:.45,h:.27,screen:'#7cc47f'}),2.9,.765,-1.05);put(pcMonitor({w:.45,h:.27,screen:'#e8a04f'}),3.5,.765,-1.05);
       B(2.4,1,.6,'#2b2f36',2.6,.5,2.2,.4,.3);B(2.5,.05,.7,'#4fd1c5',2.6,1.02,2.2,.4,.2);put(pcMonitor({w:.4,h:.26,screen:'#4fd1c5'}),2.1,1.045,2.1,Math.PI);
       for(let k=0;k<3;k++)put(laptop({open:false,body:['#2b2f36','#9aa3b5','#3d3428'][k]}),3,1.045+k*.02,2.2+(k%2)*.02,k*.15);
-      stand(3.2,-.2,Math.PI,'stand');stand(2.6,1.55,0,'stand');break}
+      break}
     case 'd6':{ // marketing studio: standing desks, ring light + camera, beanbags, big screen
-      for(const x of[-3,-1.3]){B(1.3,.05,.7,'#f4f1ea',x,1.08,-1.6,.4);B(.08,1.05,.08,'#34363f',x,.53,-1.6,.4,.6);B(.7,.42,.03,'#0d1824',x,1.38,-1.85,.3,0,glow('#7cc47f',.6));stand(x,-1.05,Math.PI,'stand')}
+      for(const x of[-3,-1.3]){B(1.3,.05,.7,'#f4f1ea',x,1.08,-1.6,.4);B(.08,1.05,.08,'#34363f',x,.53,-1.6,.4,.6);B(.7,.42,.03,'#0d1824',x,1.38,-1.85,.3,0,glow('#7cc47f',.6));}
       scr(3,1.2,1.6,1.4,-3.3,0,'#e07a9a');const rl=new THREE.Mesh(G('ring',()=>new THREE.TorusGeometry(.35,.03,10,32)),M('#ffffff',.2,0,glow('#fff6e0',1.6)));rl.position.set(2.8,1.5,1.2);g.add(rl);B(.03,1.4,.03,'#34363f',2.8,.7,1.2,.4,.6);
       B(.2,.14,.25,'#1b1d22',2,1.3,1.2,.3);B(.03,1.25,.03,'#34363f',2,.63,1.2,.4,.6);
       B(.9,.04,.6,'#f4f1ea',2.4,.7,2.3,.3);B(.06,.68,.06,'#34363f',2.4,.35,2.3,.4,.6);put(laptop({screen:'#e07a9a'}),2.4,.72,2.3,Math.PI*.9); // product shoot: laptop under the ring light
@@ -203,7 +184,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
       for(const x of[2.4,3,3.6])for(let y=0;y<4;y++)B(.55,.32,.6,'#8b929c',x,.18+y*.34,-3,.35,.6);
       B(.8,.9,.7,'#2b2f36',3.4,.45,1.8,.3,.7);mesh(cyl(.1,.1,.05,16),M('#c9a15a',.3,.8),3.4,.5,2.17,g).rotation.x=Math.PI/2;break}
     case 'd10':{ // HR & training room: trainer at a screen, rows of learners
-      scr(3.4,1.3,0,1.38,-3.3,0,'#7f9cf5');stand(-2.1,-2.4,0,'stand');
+      scr(3.4,1.3,0,1.38,-3.3,0,'#7f9cf5');
       for(const z of[-.6,1.2])for(const x of[-2.4,-.8,.8,2.4]){B(1.1,.05,.45,'#f4f1ea',x,.74,z-.5,.4);face(x,z,x,-3.4,'read')}break}
     case 'd11':{ // listing moderation & complaints: review queue on the wall, moderator desks, complaint table
       scr(3.4,1.2,0,1.4,-3.3,0,'#e56b6b');station(-1.6,-1.4,true);
@@ -234,12 +215,10 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     mesh(box(.03,.35,.03),metalM,-1.2,2.88,RD/2,g,false);mesh(box(.03,.35,.03),metalM,1.2,2.88,RD/2,g,false);
     d.lc=document.createElement('canvas');d.lc.width=640;d.lc.height=240;d.lt=canvasTex(d.lc);
     const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:d.lt,depthTest:false,transparent:true}));lab.scale.set(6.4,2.4,1);lab.position.set(0,5.2,0);lab.renderOrder=20;lab.userData.room=i;g.add(lab);
-    const seat=(par,x,z,ry,mode,noChair)=>{if(!noChair)chair(par,x,z,ry+Math.PI);const p=newPerson(i,'idle',{mode});p.root.position.set(x+Math.sin(ry)*.14,0,z+Math.cos(ry)*.14);p.root.rotation.y=ry+Math.PI;par.add(p.root);d.people.push(p);return p};
+    const seat=(par,x,z,ry,mode,noChair)=>{if(!noChair)chair(par,x,z,ry+Math.PI)};
     // station: desk + chair; rot PI = person faces the glass front (+z), 0 = faces the back wall
     const station=(dx,dz,withPerson,rot=Math.PI,extra)=>{const w=new THREE.Group();w.position.set(dx,0,dz-.3);w.rotation.y=rot;g.add(w);desk(w,0,0);
-      if(withPerson){const p=seat(w,0,.72,0,rnd()<.75?'type':'read');return p}chair(w,0,.72,Math.PI);return null};
-    const stand=(x,z,ry,mode='stand')=>{const p=newPerson(i,'idle',{mode});p.root.position.set(x,0,z);p.root.rotation.y=ry;g.add(p.root);d.people.push(p);return p};
-    const photo=(n,x,z)=>{const p=person({photo:n,name:'',dept:i,status:'idle',mode:'stand'});p.root.position.set(x,0,z);g.add(p.root);d.people.push(p);return p};
+      chair(w,0,.72,Math.PI)};
     // seat a person at (x,z) facing the point (tx,tz)
     const face=(x,z,tx,tz,mode='read',noChair=false)=>seat(g,x,z,Math.atan2(tx-x,tz-z)-Math.PI,mode,noChair);
     if(d.kind==='meeting'){
@@ -255,20 +234,16 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
       for(const s of[-1,1])chair(g,s*.8,1.4,Math.PI);
       mesh(box(3,.4,.8),M('#7a4a2e',.6),RW/2-2,.22,RD/2-1.2,g);
     }else{
-      furnish(d.id,g,{seat,station,stand,face,photo});
+      furnish(d.id,g,{seat,station,face});
     }
     plant(g,-RW/2+.6,-RD/2+.6,1.1);plant(g,RW/2-.6,RD/2-.7,.9);
     // pendants hang over the aisle, not over anyone's head
-    g.updateMatrixWorld(true);const pv=new THREE.Vector3(),occ=d.people.map(p=>{p.root.getWorldPosition(pv);return[pv.x-d.x,pv.z-d.z]});
+    photosFor(d.id).forEach((n,k)=>{const p=person(n,i),[x,z]=(SPOTS[d.id]||[[0,1]])[k];p.root.position.set(x,0,z);g.add(p.root);d.people.push(p)});
+    const occ=d.people.map(p=>[p.root.position.x,p.root.position.z]);
     const lampSpots=[[0,-1.9],[0,1.1],[-1.8,-.3],[1.8,-.3],[-2.6,1.1],[2.6,1.1],[-2.6,-1.9],[2.6,-1.9],[0,-.3]].filter(([x,z])=>occ.every(([px,pz])=>Math.hypot(px-x,pz-z)>1.1)).slice(0,2);
     for(const[lx,lz]of lampSpots){mesh(cyl(.005,.005,.8,4),frameM,lx,3.0,lz,g,false);mesh(cyl(.12,.42,.22,24),M('#c9a15a',.25,.9,{emissive:'#ffcf7a',emissiveIntensity:.35}),lx,2.55,lz,g,false)}
-    if(d.kind==='ops'){const p=newPerson(i,'idle',{mode:'stand'});p.root.position.set(RW/2-.9,0,2.3);p.root.rotation.y=-Math.PI/2-.4;g.add(p.root);d.people.push(p)}
     rooms.push({g,carpet,lab,d});
   });
-  const walkers=[];
-  const lanes=[['x',-5,-24,24],['x',5,-24,24],['z',-12,-16,16],['z',0,-16,16],['z',12,-16,16],['x',15.3,-24,24],['x',-15,-24,24]];
-  for(let k=0;k<10;k++){const L=lanes[k%lanes.length];const p=newPerson(Math.floor(rnd()*departments.length),'idle',{mode:'walk'});
-    p.lane=L;p.t=L[2]+rnd()*(L[3]-L[2]);p.dir=rnd()<.5?1:-1;p.speed=.9+rnd()*.4;p.yaw=0;S.add(p.root);walkers.push(p)}
   [[-25,-26],[25,-26],[-25,16],[25,16]].forEach(([x,z])=>plant(S,x,z,1.6));
 
   /* ---------- real data → rooms and people ---------- */
@@ -277,11 +252,10 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   function applyData(rows,staff){
     const sum=summarizeDepartments(rows||[],departments);
     DEPTS.forEach(d=>{const c=d.shared?countTasks(tasksForSpace(d.id,rows||[])):sum[d.id]||{active:0,review:0,pending:0};d.doing=c.active;d.review=c.review;d.todo=c.pending;
-      const crew=d.shared?[]:(staff||[]).filter(e=>e.department===d.id&&e.status!=='inactive'),names=crew.map(e=>e.name);
+      const crew=d.shared?[]:(staff||[]).filter(e=>e.department===d.id&&e.status!=='inactive'),names=crew.map(e=>e.name),faces=photosFor(d.id,crew.map(e=>e.gender==='female'?true:e.gender==='male'?false:undefined));d.crew=crew.length;
       let a=d.doing,r=d.review,t=d.todo;
-      d.people.forEach((p,k)=>{const g=crew[k]?.gender;if(g==='female'||g==='male')rebody(p,g==='female');p.name=names[k]||`Agent ${d.role} ${k+1}`;p.status=a-->0?'doing':r-->0?'review':t-->0?'todo':'idle';tagDraw(p)});
+      d.people.forEach((p,k)=>{setPhoto(p,faces[k]);p.name=names[k]||`Agent ${d.role} ${k+1}`;p.status=a-->0?'doing':r-->0?'review':t-->0?'todo':'idle';tagDraw(p)});
       labelDraw(d)});
-    walkers.forEach(p=>{p.name=`Agent ${DEPTS[p.dept].role}`;p.status='walk';tagDraw(p)});
     renderList();if(sel!=null&&!detail)onSelect(DEPTS[sel].id);
   }
 
@@ -355,36 +329,6 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   cv.addEventListener('wheel',e=>{if(detail){e.preventDefault();detail.zoom(Math.sign(e.deltaY)*.5);renderTools()}},{passive:false});
 
   /* ---------- animation ---------- */
-  function anim(P,t,dt){
-    if(P.photo){P.face(cam);return}
-    const ph=t+P.ph;
-    P.blink-=dt;const bl=P.blink<0&&P.blink>-.13;if(P.blink<-.13)P.blink=2+Math.random()*4;P.eyes.forEach(e=>e.scale.y=bl?.1:1);
-    P.chest.scale.y=1+Math.sin(ph*1.6)*.008;
-    if(P.mode==='type'||P.mode==='read'){
-      P.hips.position.y=.52;P.hp.forEach((h,j)=>{h.rotation.x=-1.5;h.rotation.z=(j?-1:1)*.06});P.kn.forEach(k=>k.rotation.x=1.45);
-      if(P.mode==='type'){P.chest.rotation.x=.1;P.sh.forEach((s,j)=>{s.rotation.x=-.55;s.rotation.z=(j?1:-1)*-.12});
-        P.el.forEach((e,j)=>e.rotation.x=-1.05+Math.sin(ph*14+j*2)*.05*(Math.sin(ph*.7)>-.3?1:0));
-        P.head.rotation.x=.08;P.head.rotation.y=Math.sin(ph*.35)*.18*(Math.sin(ph*.13)>.6?2.2:1)}
-      else{P.chest.rotation.x=-.08;P.sh.forEach((s,j)=>{s.rotation.x=-.25;s.rotation.z=(j?1:-1)*-.18});P.el[0].rotation.x=-1.3;P.el[1].rotation.x=-.75+Math.sin(ph*.5)*.25;
-        P.head.rotation.x=.15+Math.sin(ph*.4)*.05;P.head.rotation.y=Math.sin(ph*.25)*.3}
-    }else if(P.mode==='stand'){
-      P.hips.position.y=.95;P.hips.rotation.z=Math.sin(ph*.4)*.025;P.hp.forEach((h,j)=>{h.rotation.x=0;h.rotation.z=(j?-1:1)*.03});P.kn.forEach(k=>k.rotation.x=.02);
-      P.sh.forEach((s,j)=>{s.rotation.x=.05;s.rotation.z=(j?1:-1)*-.08});P.el.forEach(e=>e.rotation.x=-.12);
-      P.el[1].rotation.x=-1.4+Math.sin(ph*.8)*.1;P.sh[1].rotation.x=-.25;
-      P.head.rotation.y=Math.sin(ph*.3)*.5;P.head.rotation.x=Math.sin(ph*.21)*.08;
-    }else{
-      const L=P.lane;P.t+=P.dir*P.speed*dt;if(P.t>L[3]){P.t=L[3];P.dir=-1}if(P.t<L[2]){P.t=L[2];P.dir=1}
-      const yawT=L[0]==='x'?(P.dir>0?Math.PI/2:-Math.PI/2):(P.dir>0?0:Math.PI);
-      let dy=yawT-P.yaw;while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;P.yaw+=dy*Math.min(1,dt*6);P.root.rotation.y=P.yaw;
-      if(L[0]==='x')P.root.position.set(P.t,0,L[1]+(P.ph%1-.5)*.8);else P.root.position.set(L[1]+(P.ph%1-.5)*.8,0,P.t);
-      const w=P.t*7.2;const s=Math.sin(w);
-      P.hips.position.y=.95+Math.abs(Math.cos(w))*.025;P.hips.rotation.y=s*.06;P.chest.rotation.y=-s*.1;P.chest.rotation.x=.03;
-      P.hp.forEach((h,j)=>{const a=j?-s:s;h.rotation.x=a*.45;h.rotation.z=0});
-      P.kn.forEach((k,j)=>{const a=Math.sin(w+(j?Math.PI:0)+1.2);k.rotation.x=Math.max(0,a)*.75+.05});
-      P.sh.forEach((sh,j)=>{sh.rotation.x=(j?s:-s)*.38;sh.rotation.z=(j?1:-1)*-.06});P.el.forEach(e=>e.rotation.x=-.25);
-      P.head.rotation.y=Math.sin(ph*.5)*.12;
-    }
-  }
   const tmp=new THREE.Vector3(),clk=new THREE.Clock();let raf=0,disposed=false;
   function frame(){
     if(disposed)return;const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;
@@ -392,7 +336,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     else{
       if(fly){fly.k=Math.min(1,(performance.now()-fly.start)/1100);const e=fly.k<.5?2*fly.k*fly.k:1-(-2*fly.k+2)**2/2;cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(fly.k>=1)fly=null}
       ctl.update();
-      for(const P of allPeople){anim(P,t,dt);P.tag.getWorldPosition(tmp);P.tag.visible=showName&&(cam.position.distanceTo(tmp)<22||P===hoverP)}
+      for(const P of allPeople){P.face(cam);P.tag.getWorldPosition(tmp);P.tag.visible=showName&&(cam.position.distanceTo(tmp)<22||P===hoverP)}
       rooms.forEach(r=>{r.lab.getWorldPosition(tmp);const dd=cam.position.distanceTo(tmp);r.lab.visible=showSign&&dd>9.5&&!(sel!=null&&dd<(sel===r.d.i?24:19))});
       if(fx)fx.render();else R.render(S,cam);
     }
