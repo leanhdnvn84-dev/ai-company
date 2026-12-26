@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {buildHuman,poseStand,F_HAIR,M_HAIR} from './human.js';
+import {buildHuman,poseStand,peopleSettled,F_HAIR,M_HAIR} from './human.js';
 import {DEPT_UNIFORMS,uniformLook} from './uniforms.js';
 
 // Lookbook: renders each department's man and woman once into a still image, and opens an orbit viewer on click.
@@ -11,8 +11,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 function seeded(n){let s=n*9301+49297;return()=>{s=(s*9301+49297)%233280;return s/233280}}
 const HAIR=[...F_HAIR.map(h=>[true,h]),...M_HAIR.map(h=>[false,h])];
-const HAIR_NAMES={wavy:'Dài uốn sóng',ponyBangs:'Đuôi ngựa, mái thưa',bob:'Bob ngắn',bun:'Búi thấp',straight:'Dài thẳng',halfup:'Buộc nửa, mái thưa',braid:'Tết lệch, cài hoa',waves:'Sóng ngang vai',bobBangs:'Bob mái bằng',hipony:'Đuôi ngựa cao',
-  short:'Ngắn gọn',side:'Rẽ ngôi lệch',crew:'Đầu đinh',quiff:'Vuốt phồng',undercut:'Undercut',curtain:'Rẽ ngôi giữa',curly:'Xoăn ngắn',slick:'Vuốt ngược',textured:'Tỉa lớp',fringe:'Mái ngắn'};
+const HAIR_NAMES={wavy:'Dài nâu',ponyBangs:'Đuôi ngựa',bob:'Bob đen, rẽ lệch phải',bun:'Đuôi ngựa đen',straight:'Dài đen',halfup:'Bob nâu, rẽ lệch trái',braid:'Tết lệch, mái chéo',waves:'Bob nâu sáng',bobBangs:'Dài nâu sáng',hipony:'Tết lệch đen',
+  short:'Ngắn gọn',side:'Vuốt sát',crew:'Mái ngang',quiff:'Ngắn, rối nhẹ',undercut:'Vuốt sát, mặt tròn',curtain:'Mái chéo dài',curly:'Mái ngang nâu',slick:'Vuốt sát nâu',textured:'Ngắn nâu',fringe:'Mái ngang đen'};
 function pair(id){
   const g=new THREE.Group();
   [false,true].forEach((f,k)=>{const rnd=seeded(id.length*31+Number(id.slice(1))*7+k);
@@ -44,20 +44,20 @@ for(const id of ids){const u=DEPT_UNIFORMS[id];
 
 // render stills one per frame so the page stays responsive
 let i=0;const scene=stageScene(renderer);
-function next(){if(i>=ids.length){hairStrip();return}
-  const id=ids[i++],g=pair(id);scene.add(g);renderer.render(scene,cam);
+async function next(){if(i>=ids.length){hairStrip();return}
+  const id=ids[i++],g=pair(id);await peopleSettled();scene.add(g);renderer.render(scene,cam);
   const img=new Image();img.alt='Nhân viên '+DEPT_UNIFORMS[id].name;img.src=renderer.domElement.toDataURL('image/png');
   const stage=grid.querySelector(`[data-id="${id}"] .stage`);stage.querySelector('.loading').replaceWith(img);
-  scene.remove(g);g.traverse(o=>{o.geometry?.dispose?.()});requestAnimationFrame(next)}
+  scene.remove(g);requestAnimationFrame(next)}
 document.fonts?.ready.then(()=>requestAnimationFrame(next))??requestAnimationFrame(next);
 
 // close-up portraits: 10 women's and 10 men's hairstyles in the brand polo
 function hairStrip(){
-  const hc=new THREE.PerspectiveCamera(24,1,.1,20);hc.position.set(.12,1.68,1.12);hc.lookAt(0,1.655,0);
+  const hc=new THREE.PerspectiveCamera(24,1,.1,20);
   renderer.setSize(360,360,false);let k=0;
-  const step=()=>{if(k>=HAIR.length){window.__lookbookReady=true;return}
-    const [f,style]=HAIR[k++],h=buildHuman({rnd:seeded(k*13+5),f,hairStyle:style,height:1,outfit:'polo',jacket:null,top:'#f2c230',collarColor:'#4a2c1a',bottom:'#3b2417',tie:false,glasses:false,smile:k%2===0});
-    poseStand(h);h.root.rotation.y=-.24;scene.add(h.root);renderer.render(scene,hc);
+  const step=async()=>{if(k>=HAIR.length){window.__lookbookReady=true;return}
+    const [f,style]=HAIR[k++],h=buildHuman({rnd:seeded(k*13+5),f,person:style,height:1,outfit:'polo',jacket:null,top:'#f2c230',collarColor:'#4a2c1a',bottom:'#3b2417',tie:false,glasses:false,smile:k%2===0});
+    poseStand(h);await peopleSettled();h.root.rotation.y=-.24;const y=f?1.625:1.58;hc.position.set(.08,y+.02,1.02);hc.lookAt(0,y,.03);scene.add(h.root);renderer.render(scene,hc);
     document.querySelector(f?'#hair-f':'#hair-m').insertAdjacentHTML('beforeend',`<figure><img alt="${HAIR_NAMES[style]}" src="${renderer.domElement.toDataURL('image/png')}"><figcaption>${HAIR_NAMES[style]}</figcaption></figure>`);
     scene.remove(h.root);requestAnimationFrame(step)};
   step()}

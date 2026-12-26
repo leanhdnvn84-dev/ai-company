@@ -11,7 +11,10 @@ export default defineConfig({
       // index.html is NOT precached: every reload asks the network first, so a new deploy shows at once.
       globPatterns:['**/*.{js,css,svg,webmanifest}'],
       navigateFallback:null,
-      runtimeCaching:[{urlPattern:({request})=>request.mode==='navigate',handler:'NetworkFirst',options:{cacheName:'pages',networkTimeoutSeconds:4,expiration:{maxEntries:4}}}],
+      runtimeCaching:[
+        // figure files carry ?v=<hash>, so a cached copy can never be out of date
+        {urlPattern:({url})=>url.pathname.startsWith('/people/')&&url.searchParams.has('v'),handler:'CacheFirst',options:{cacheName:'people',expiration:{maxEntries:60},cacheableResponse:{statuses:[200]}}},
+        {urlPattern:({request})=>request.mode==='navigate',handler:'NetworkFirst',options:{cacheName:'pages',networkTimeoutSeconds:4,expiration:{maxEntries:4}}}],
       cleanupOutdatedCaches:true,
       skipWaiting:true,
       clientsClaim:true
