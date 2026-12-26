@@ -10,3 +10,10 @@
 
 - 14 người hư cấu, tạo bằng mô hình mở [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) (Apache 2.0). Cắt và nén bằng `scripts/build-staff-photos.py`.
 - `src/staff-photos.js` quy định ảnh nào thuộc phòng nào và chọn mặt cho nhân viên theo giới tính.
+
+## Gương mặt 3D theo ảnh
+
+- `scripts/build-staff-heads.py` dò điểm mốc trên từng ảnh (MediaPipe Face Landmarker), nắn lưới đầu MakeHuman cho khớp rồi phủ ảnh lên.
+  Kết quả: `public/people/staff.bin`, `public/people/face_<n>.webp`, `src/staff-heads.json`. Chạy lại sau mỗi lần chạy `build-people.py`.
+- Lệnh: `python3 scripts/build-staff-heads.py <repo> <thư mục 01.png…14.png> <face_landmarker.task> <thư mục ảnh kiểm tra>`
+- Kiểu tóc và màu tóc từng người: `STAFF_HAIR` trong `src/human.js`. Trang đồng phục xem 3D qua `src/staff-viewer.js`.

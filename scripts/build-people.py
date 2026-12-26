@@ -53,10 +53,6 @@ E='expression/units/asian/'
 SMILE={'expression/units/caucasian/mouth-corner-puller':.5,'mouth/mouth-angles-up':.25,'mouth/mouth-trans-backward':.35}
 COMMON_F={'eyes/?-eye-scale-incr':.45,'eyes/?-eye-height2-incr':.35,'nose/nose-scale-horiz-decr':.5,'nose/nose-volume-decr':.35,'nose/nose-width3-decr':.4,'nose/nose-point-width-decr':.3,'mouth/mouth-scale-horiz-decr':.2,'eyes/?-eye-corner2-up':.2,'chin/chin-width-decr':.3,'head/head-oval':.35,'mouth/mouth-upperlip-volume-incr':.3,'mouth/mouth-lowerlip-volume-incr':.25,'chin/chin-jaw-drop-decr':.2}
 COMMON_M={'eyes/?-eye-scale-incr':.05,'eyes/?-eye-height2-incr':.2,'nose/nose-scale-horiz-decr':.55,'nose/nose-width3-decr':.5,'nose/nose-point-width-decr':.3,'chin/chin-prominent-incr':.35,'chin/chin-bones-incr':.4,'chin/chin-width-incr':.2,'mouth/mouth-upperlip-volume-decr':.5,'mouth/mouth-lowerlip-volume-decr':.4,'mouth/mouth-scale-horiz-incr':.15,'neck/neck-scale-horiz-incr':.2}
-FACES={True:[{}, {'head/head-round':.45,'cheek/?-cheek-volume-incr':.4},{'head/head-invertedtriangular':.45,'cheek/?-cheek-bones-incr':.5,'nose/nose-scale-vert-incr':.2},
-  {'nose/nose-width3-incr':.35,'mouth/mouth-scale-horiz-incr':.35,'eyes/?-eye-corner1-up':.4},{'head/head-diamond':.4,'nose/nose-greek-incr':.3,'eyes/?-eye-eyefold-up':.3,'mouth/mouth-scale-horiz-decr':.25}],
- False:[{}, {'head/head-square':.5,'chin/chin-width-incr':.35,'nose/nose-scale-vert-incr':.2},{'head/head-oval':.5,'nose/nose-greek-incr':.35,'cheek/?-cheek-bones-incr':.4},
-  {'head/head-round':.45,'cheek/?-cheek-volume-incr':.35,'nose/nose-width3-incr':.35},{'head/head-rectangular':.4,'chin/chin-height-incr':.3,'mouth/mouth-scale-horiz-incr':.3,'eyes/?-eye-corner1-up':.3}]}
 def joint(c,n):return c[SK['joints'][n]].mean(0)
 def rot_to(a,b):
     a=a/np.linalg.norm(a);b=b/np.linalg.norm(b);v=np.cross(a,b);k=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]);return np.eye(3)+k+k@k/(1+a@b)

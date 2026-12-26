@@ -1,3 +1,4 @@
+import {DEPT_PHOTOS} from './staff-photos.js';
 // Staff design for SERVICE 24/7: one colour per department. `style` picks the garment cut in human.js.
 export const BRAND={yellow:'#f2c230',brown:'#4a2c1a',cream:'#fbf3df'};
 const BROWN=BRAND.brown;
@@ -6,7 +7,7 @@ const BROWN=BRAND.brown;
 // Every department wears the same cut in its own colour, so a room reads at a glance; the colour also tints the ID lanyard.
 // Field technicians (D5) wear the full reference look: yellow polo, brown apron with logo, yellow cap, wrench and pen.
 export const DEPT_UNIFORMS={
-  d1:{name:'Ban Giám đốc',style:'blazer',color:'#c99a2e',top:'#c99a2e',collar:BROWN,jacket:'#3b2417',bottom:'#2a1a12',pocket:BRAND.yellow,skirtF:true,
+  d1:{name:'Ban Giám đốc',style:'blazer',color:'#c99a2e',top:'#c99a2e',collar:BROWN,jacket:'#3b2417',shirt:'#f4f1ea',bottom:'#2a1a12',pocket:BRAND.yellow,skirtF:true,
     note:'Vest nâu sô-cô-la; nữ áo lụa vàng, nam sơ mi trắng và cà vạt vàng. Màu đậm nhất trong bảng, dành cho lãnh đạo.'},
   d2:{name:'Rao vặt & Chợ phiên',style:'polo',color:'#f08a24',top:'#f08a24',collar:BROWN,bottom:'#3b2a20',prop:'tablet',
     note:'Polo cam cổ nâu, quần nâu. Cam là màu chợ phiên, nổi bật khi đứng quầy.'},
@@ -37,7 +38,7 @@ export function uniformLook(deptId,{mode='sit',rnd=Math.random}={}){
   const u=DEPT_UNIFORMS[deptId];if(!u)return undefined;
   if(u.style==='tech')return {uniform:'tech',tablet:mode==='stand',toolbox:mode==='walk'||(mode==='stand'&&rnd()<.5),badge:u.color};
   const hands=mode!=='sit';
-  return {outfit:u.style,jacket:['suit','blazer','vest','hoodie'].includes(u.style)?u.jacket:null,top:u.top,bottom:u.bottom,
+  return {outfit:u.style,staffPool:DEPT_PHOTOS[deptId],shirt:u.shirt,jacket:['suit','blazer','vest','hoodie'].includes(u.style)?u.jacket:null,top:u.top,bottom:u.bottom,
     tie:u.tie||false,collarColor:u.collar,pocket:u.pocket,trim:u.trim,badge:u.color,headset:!!u.headset,shield:!!u.shield,
     glasses:u.glasses?true:undefined,skirtOk:!!u.skirtF,apron:u.apron,seated:!hands,cap:u.cap,brim:u.cap?BROWN:undefined,
     tablet:hands&&u.prop==='tablet',toolbox:hands&&u.prop==='toolbox',clipboard:hands&&u.prop==='clipboard',folder:hands&&u.prop==='folder',

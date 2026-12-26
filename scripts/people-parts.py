@@ -1,6 +1,6 @@
 # Continuation of build-people.py: assembles both figures, garments, hair, cap and apron, then writes people.bin/json and textures.
 SCALP={}
-HAIR={True:['long01','ponytail01','bob02','braid01'],False:['short01','short02','short03','short04']}
+HAIR={True:['long01','ponytail01'],False:['short01','short02','short04']}
 GARMENT={'work':('male_casualsuit01',lambda x,y,s:'collar' if s[0]<.1 else 'pants' if x>.45 and x<.6 else 'shirt'),
   'skirt':('female_elegantsuit01',lambda x,y,s:'pants' if s[0]>.6 else 'collar' if x>.9 and y<.3 else 'shirt'),
   'suit':('male_elegantsuit01',lambda x,y,s:'pants' if y<.3 and s[0]>.3 else 'jacket' if s[0]>.085 and s[1]>.1 and not(.38<x<.45 and y>.85) else 'trim')}
@@ -12,22 +12,21 @@ for f in(True,False):
     g='f' if f else 'm';com={**(COMMON_F if f else COMMON_M),**SMILE}
     base=shape(f,com);G,P=rest_matrices(base);shoes=Part('clothes','shoes03' if not f else 'shoes03')
     hip=(P['upperleg01.L']+P['upperleg01.R'])/2;sole=skin(shoes.fit(base),shoes.weights(),G)[:,1].min();S=.92/(hip[1]-sole);O=np.array([0,sole,hip[2]])
-    fin=lambda c,w:(skin(c,w,G)-O)*S
     J=lambda n:((P[n]-O)*S)
+    sx,sy=abs(J('upperarm01.L')[0]),J('upperarm01.L')[1]
+    def slope(v): # lowering the arms leaves the shoulder caps puffed up; ease them down and in
+        b=np.exp(-((v[:,1]-sy-.005)/.075)**2)*smooth(sx-.075,sx+.03,np.abs(v[:,0]));v=v.copy();v[:,0]-=np.sign(v[:,0])*b*(.020 if f else .024);v[:,1]-=b*.014;return v
+    fin=lambda c,w:slope((skin(c,w,G)-O)*S)
     m13=lambda w:w@MERGE
     v0=fin(base,W);n0=normals(v0,Q[body])
-    # face variants: only the mask of the face moves, so every hairstyle fits every face
-    eyeY=J('eye.L')[1];mask=smooth(.0,.045,v0[:,2]-(J('head')[2]+.012))*(1-smooth(eyeY+.035,eyeY+.075,v0[:,1]))
-    variants=[]
-    for k in range(1,5):
-        c=shape(f,{**com,**{a:v+com.get(a,0) for a,v in FACES[f][k].items()}});variants.append(base+(c-base)*mask[:,None])
+    eyeY=J('eye.L')[1];variants=[]
     c=base.copy();tgt(c,E+'eye-left-closure',1);tgt(c,E+'eye-right-closure',1);variants.append(c)
     vd=[fin(c,W)-v0 for c in variants]
     parts={};deles={k:Part('clothes',n) for k,(n,_) in GARMENT.items()}
-    sd=shoes.c['dele'];headv=(m13(W)[:,2]>.35)&(v0[:,1]>J('neck03')[1]-.0);headv|=body_v&(np.abs(np.stack(vd)).max((0,2))>1e-6)
+    sd=shoes.c['dele'];headv=(m13(W)[:,2]>.35)&(v0[:,1]>J('neck03')[1]-.0);headv|=body_v&(v0[:,1]>J('head')[1]-.125)&(v0[:,2]>J('head')[2]+.012)&(np.abs(v0[:,0])<.1) # jaw and chin
     headq=body&(headv[Q].all(1)|(np.abs(np.stack(vd)).max((0,2))>1e-6)[Q].any(1))
     parts['head']=emit(v0,n0,UV,m13(W),Q[headq],UQ[headq],vd,keep=.7,far=.16)
-    kinds=['work','skirt'] if f else ['work','suit'];keeps={k:body&~headq&~(deles[k].c['dele']|sd)[Q].all(1) for k in kinds};shared=keeps[kinds[0]]&keeps[kinds[1]]
+    kinds=['work','skirt','suit'] if f else ['work','suit'];keeps={k:body&~headq&~(deles[k].c['dele']|sd)[Q].all(1) for k in kinds};shared=np.logical_and.reduce([keeps[k] for k in kinds])
     parts['hands']=emit(v0,n0,UV,m13(W),Q[shared],UQ[shared],keep=.3,far=.2)
     for k in kinds:
         p=deles[k];keep=keeps[k]&~shared
@@ -135,7 +134,7 @@ def scalp_mask(g):
         if a>.02:d.polygon([(float(x)*1024,(1-float(y))*1024) for x,y in UV[u]],fill=int(a*255))
     return np.asarray(im.filter(ImageFilter.GaussianBlur(4))).astype(np.float32)[...,None]/255
 yy,xx=np.mgrid[0:1024,0:1024]*2.
-for n,s in(('skin_f1','young_lightskinned_female_diffuse3'),('skin_f2','young_lightskinned_female_diffuse2'),('skin_m1','young_lightskinned_male_diffuse3'),('skin_m2','young_lightskinned_male_diffuse2')):
+for n,s in(('skin_f1','young_lightskinned_female_diffuse3'),('skin_m1','young_lightskinned_male_diffuse3')):
     a=np.asarray(Image.open(f'{D}skins/textures/{s}.png').convert('RGB').resize((1024,1024),Image.LANCZOS)).astype(np.float32)/255;f=n[5]=='f'
     lx,ly=(1866,1057) if f else (1862,1059);red=a[...,0]-a[...,1];near=np.exp(-(((xx-lx)/38)**4+((yy-ly)/58)**4))
     lip=(near*smooth(.20,.34,red))[...,None];lip=np.maximum(lip,0);a=a*(1-lip)+a*np.array([.93,.62,.68] if f else [.84,.80,.78])*lip
@@ -145,7 +144,8 @@ for n,s in(('skin_f1','young_lightskinned_female_diffuse3'),('skin_f2','young_li
         jaw=np.exp(-(((xx-1868)/70)**4+((yy-1059)/150)**4))[...,None]*(1-lip)*.20;a=a*(1-jaw)+a*np.array([.72,.72,.76])*jaw
     m=scalp_mask(n[5])*(.6 if f else .3);a=a*(1-m)+np.array([.13,.09,.07])*m
     save(Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)),n,1024,86)
-save(Image.open(D+'eyes/materials/brown_eye.png').convert('RGB'),'eye',256,88)
+a=np.asarray(Image.open(D+'eyes/materials/brown_eye.png').convert('RGB')).astype(np.float32);iris=smooth(18,50,a[...,0]-a[...,1])[...,None]*(a.mean(2,keepdims=True)<150);g_=a@np.array([.5,.3,.2]);a=a*(1-iris)+np.stack([g_*.80,g_*.50,g_*.34],-1)*iris
+save(Image.fromarray(a.clip(0,255).astype(np.uint8)),'eye',256,88) # dark, neutral brown instead of red-brown
 def grey(im,mean,lo=0.,contrast=1.):
     a=np.asarray(im.convert('L')).astype(np.float32)/255;return a
 for k,(n,_) in GARMENT.items():
@@ -154,7 +154,10 @@ for k,(n,_) in GARMENT.items():
     elif k=='work':
         h=a.shape[0];x=np.arange(h)/h;pants=(x>.352)&(x<.71);b=a.copy();b[:,pants]=np.clip(a[:,pants]/.27*.62,0,1);b[:,~pants]=np.clip(.86+(a[:,~pants]-np.median(a[:,~pants]))*1.6,0,1);a=b
     else:a=np.where(a<.35,np.clip(a/.16*.8,0,1),a)
-    im=np.clip(a*(.45+.55*ao),0,1);save(Image.fromarray((im*255).astype(np.uint8)).convert('RGB'),'cloth_'+k,1024,80)
+    im=Image.fromarray((np.clip(a*(.45+.55*ao),0,1)*255).astype(np.uint8)).convert('RGB')
+    if k=='suit': # a plain gold tie instead of the striped one
+        Wd,Hd=im.size;tie=[(205,440),(240,392),(270,358),(315,343),(352,395),(360,460),(332,510),(302,570),(277,660),(232,732),(165,795),(100,850),(125,740),(148,600),(198,500)];m=Image.new('L',im.size);ImageDraw.Draw(m).polygon([((.34+x/800*.16)*Wd,(.01+y/900*.18)*Hd) for x,y in tie],fill=255);im.paste(Image.new('RGB',im.size,(222,170,52)),(0,0),m.filter(ImageFilter.GaussianBlur(Wd/1400)))
+    save(im,'cloth_'+k,1024,80)
     if os.path.exists(f'{D}clothes/{n}/{n}_normal.png'):save(Image.open(f'{D}clothes/{n}/{n}_normal.png').convert('RGB'),'cloth_'+k+'_n',1024,78)
 save(Image.open(D+'clothes/shoes03/shoes03_diffuse.png').convert('RGB'),'shoes',512,80)
 for h in sorted(set(HAIR[True]+HAIR[False])):
