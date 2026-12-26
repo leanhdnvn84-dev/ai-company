@@ -4,6 +4,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {departments,sharedSpaces,findSpace,tasksForSpace} from './model.js';
 import {summarizeDepartments,countTasks} from './office-state.js';
 import {createRoomScene,ROOM_VIEWS} from './room.js';
+import {photoPerson,photoFor,PHOTO_ROOMS} from './photo-person.js';
 import {laptop,tower,monitor as pcMonitor,printer,boxShelfRow,solderStation,magnifier,partsBin,cardTerminal,SCREEN_COLORS,labelSign} from './techprops.js';
 import {buildHuman,material as humanMat} from './human.js';
 import {uniformLook,DEPT_UNIFORMS} from './uniforms.js';
@@ -72,15 +73,20 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   // Swap a person's body for one of the given gender, keeping place, pose, name tag and click target.
   function rebody(P,f){if(P.f===f)return;const old=P.body;P.root.remove(old);
     const gone=new Set();old.traverse(m=>{if(m.isMesh)gone.add(m)});for(const arr of[hitMeshes,pickables])for(let k=arr.length-1;k>=0;k--)if(gone.has(arr[k]))arr.splice(k,1);
-    setBody(P,buildHuman({rnd,f,...(P.look||{})}));
+    if(P.photo){const h=photoPerson(photoFor(DEPTS[P.dept].id,f));P.f=f;P.body=h.root;P.face=h.face;P.root.add(h.root)}
+    else setBody(P,buildHuman({rnd,f,...(P.look||{})}));
     P.body.traverse(m=>{if(m.isMesh){m.userData.p=P;hitMeshes.push(m);pickables.push(m)}})}
   function person(o){
+    if(o.photo){const h=photoPerson(o.photo),P={...o,f:h.f,root:new THREE.Group(),body:h.root,face:h.face};P.root.add(h.root);h.root.traverse(m=>{if(m.isMesh){m.userData.p=P;hitMeshes.push(m)}});return tagged(P,h.height+.5)}
     // P.root is a wrapper so the body inside can be rebuilt (e.g. when an employee's gender is known)
     if(o.headset)o={...o,look:{...o.look,headset:true}};
     const P={...o,root:new THREE.Group(),ph:rnd()*10,blink:2+rnd()*4};setBody(P,buildHuman({rnd,f:o.f,...(o.look||{})}));
     P.body.traverse(m=>{if(m.isMesh){m.userData.p=P;hitMeshes.push(m)}});
+    return tagged(P,2.05);
+  }
+  function tagged(P,y){
     P.tc=document.createElement('canvas');P.tc.width=360;P.tc.height=84;P.tt=canvasTex(P.tc);
-    P.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:P.tt,depthTest:false,transparent:true}));P.tag.scale.set(1.15,.27,1);P.tag.renderOrder=10;P.tag.position.y=2.05;P.root.add(P.tag);
+    P.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:P.tt,depthTest:false,transparent:true}));P.tag.scale.set(1.15,.27,1);P.tag.renderOrder=10;P.tag.position.y=y;P.root.add(P.tag);
     tagDraw(P);allPeople.push(P);return P;
   }
   // each department wears its own look (uniforms.js); shared rooms keep varied business clothes
@@ -139,7 +145,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
   }
   /* ---------- per-department interiors: each room gets its own modern scene ---------- */
   const FLOORS={d1:'#2a2622',d2:'#e9e4da',d3:'#3a3430',d4:'#2b3138',d5:'#59606a',d6:'#d9d3c8',d7:'#2d3a47',d8:'#8d8576',d9:'#3d3529',d10:'#4a5560',d11:'#3a3f47',d12:'#20262e'};
-  function furnish(id,g,{seat,station,stand,face}){
+  function furnish(id,g,{seat,station,stand,face,photo}){
     const B=(w,h,dd,c,x,y,z,r=.6,m=0,ex)=>mesh(box(w,h,dd),M(c,r,m,ex),x,y,z,g);
     const glow=(c,k=.8)=>({emissive:c,emissiveIntensity:k});
     const scr=(w,h,x,y,z,ry=0,c='#3fa7d6')=>{const s=new THREE.Group();s.position.set(x,y,z);s.rotation.y=ry;g.add(s);mesh(box(w,h,.05),frameM,0,0,0,s);mesh(box(w-.08,h-.08,.01),M('#0d1824',.3,0,glow(c,.6)),0,0,.03,s,false);return s};
@@ -148,7 +154,8 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     switch(id){
     case 'd1':{ // executive boardroom: walnut table, leather chairs, video wall
       B(4.2,.08,1.4,'#3a2416',0,.76,-.4,.35);for(const s of[-1,1])B(.12,.72,1,'#c9a15a',s*1.7,.37,-.4,.3,.8);
-      for(const x of[-1.4,0,1.4]){face(x,-1.55,x,-.4,'read');face(x,.75,x,-.4,'read')}
+      for(const x of[-1.4,0,1.4]){chair(g,x,-1.55,Math.PI);chair(g,x,.75,0)}
+      PHOTO_ROOMS.d1.forEach((n,k)=>photo(n,k?2.75:-2.75,-.5));
       scr(3.6,1.2,0,1.4,-3.3);B(1.4,.9,.5,'#1d1d22',3.4,.45,2.6,.5);plant(g,-3.6,2.4,1.2);break}
     case 'd2':{ // computer showroom: laptop tables, PC build display, printers, retail shelving, checkout
       for(const y of[.55,1.1,1.65]){B(7.6,.04,.4,'#e8e2d6',0,y,-3.15,.5);put(boxShelfRow(7.4,Math.round(y*10)),-3.7,y+.02,-3.12)}
@@ -232,6 +239,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
     const station=(dx,dz,withPerson,rot=Math.PI,extra)=>{const w=new THREE.Group();w.position.set(dx,0,dz-.3);w.rotation.y=rot;g.add(w);desk(w,0,0);
       if(withPerson){const p=seat(w,0,.72,0,rnd()<.75?'type':'read');return p}chair(w,0,.72,Math.PI);return null};
     const stand=(x,z,ry,mode='stand')=>{const p=newPerson(i,'idle',{mode});p.root.position.set(x,0,z);p.root.rotation.y=ry;g.add(p.root);d.people.push(p);return p};
+    const photo=(n,x,z)=>{const p=person({photo:n,name:'',dept:i,status:'idle',mode:'stand'});p.root.position.set(x,0,z);g.add(p.root);d.people.push(p);return p};
     // seat a person at (x,z) facing the point (tx,tz)
     const face=(x,z,tx,tz,mode='read',noChair=false)=>seat(g,x,z,Math.atan2(tx-x,tz-z)-Math.PI,mode,noChair);
     if(d.kind==='meeting'){
@@ -247,7 +255,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
       for(const s of[-1,1])chair(g,s*.8,1.4,Math.PI);
       mesh(box(3,.4,.8),M('#7a4a2e',.6),RW/2-2,.22,RD/2-1.2,g);
     }else{
-      furnish(d.id,g,{seat,station,stand,face});
+      furnish(d.id,g,{seat,station,stand,face,photo});
     }
     plant(g,-RW/2+.6,-RD/2+.6,1.1);plant(g,RW/2-.6,RD/2-.7,.9);
     // pendants hang over the aisle, not over anyone's head
@@ -348,6 +356,7 @@ export function mountOffice(container,onSelect,tasks=[],employees=[]){
 
   /* ---------- animation ---------- */
   function anim(P,t,dt){
+    if(P.photo){P.face(cam);return}
     const ph=t+P.ph;
     P.blink-=dt;const bl=P.blink<0&&P.blink>-.13;if(P.blink<-.13)P.blink=2+Math.random()*4;P.eyes.forEach(e=>e.scale.y=bl?.1:1);
     P.chest.scale.y=1+Math.sin(ph*1.6)*.008;

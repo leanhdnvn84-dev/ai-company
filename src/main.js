@@ -51,7 +51,7 @@ function render(){
   document.querySelector('#collapse-card').onclick=()=>{cardCollapsed=!cardCollapsed;document.querySelector('.space-card').classList.toggle('collapsed',cardCollapsed);document.querySelector('#collapse-card').textContent=cardCollapsed?'▴':'▾'};
   document.querySelector('#add-item').onclick=()=>openEditor();
   document.querySelector('#close-editor').onclick=closeEditor;document.querySelector('#cancel-editor').onclick=closeEditor;
-  if(mode==='3d'){try{office=mountOffice(document.querySelector('#office'),id=>selectSpace(id,false),state.tasks,state.employees)}catch(e){mode='2d';render();return}}
+  if(mode==='3d'){try{office=mountOffice(document.querySelector('#office'),id=>selectSpace(id,false),state.tasks,state.employees)}catch(e){console.error('Không dựng được văn phòng 3D:',e);mode='2d';render();return}}
   else{document.querySelector('#office').hidden=true;renderFloorplan()}
   selectSpace(selected,false);renderData();if(online&&!user)(setupRequired?setupDialog:loginDialog)();
 }
